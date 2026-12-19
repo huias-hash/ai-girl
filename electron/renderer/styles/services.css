@@ -1,0 +1,119 @@
+/* ============================================================
+   本地服务面板（panels/services.js）补充样式
+   基线五份 CSS（tokens/base/components/chat/settings）零改动；
+   这里只放本面板新增的排布类，复用既有 .card/.field/.badge/.btn/.input/.segmented。
+   ============================================================ */
+
+/* 自启清单行：服务名左，启动方式徽标右 */
+.svc-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+.svc-auto-name {
+  font-size: var(--fs-callout);
+  color: var(--label);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svc-mode-badge { flex: none; }
+
+/* 状态行内弹性占位：把右侧按钮组推到行尾 */
+.svc-spacer { flex: 1; }
+
+/* 「标签 + 分段控件 / 标签 + 标签」横排 */
+.svc-mode-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.svc-mode-row > .field-hint { flex: none; min-width: 96px; }
+.svc-mode-row .segmented { flex: 1; min-width: 240px; }
+
+/* 数字字段对（端口 / 空闲关闭秒）竖排小包装 */
+.svc-num-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  flex: 1;
+  min-width: 120px;
+}
+.svc-num-wrap .input { height: var(--h-md); }
+
+/* 在线语音小节：顶部分隔线，标题行右侧灰字单价 */
+.svc-online {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--separator);
+}
+.svc-online-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.svc-online-title {
+  font-size: var(--fs-callout);
+  font-weight: 500;
+  color: var(--label);
+}
+.svc-price { color: var(--label-2); }
+
+/* ASR（听你说话）小节 */
+.svc-asr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--separator);
+}
+.svc-asr-tag { flex: none; }
+
+/* 在线供应商切换行 */
+.svc-vendor-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.svc-vendor-row > .field-hint { flex: none; min-width: 64px; }
+.svc-vendor-row .input { flex: 1; min-width: 160px; }
+.svc-vendor-tag { flex: none; }
+.svc-option-empty { color: var(--label-2); }
+
+/* 单个供应商字段模板 */
+.svc-vendor-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.svc-inline-fields {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.svc-inline-fields .svc-num-wrap { min-width: 120px; flex: 1; }
+.svc-check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-callout);
+  color: var(--label);
+}
+
+/* 她说话链状态小字（在线(供应商) / 本机 / 系统） */
+.svc-chain { color: var(--label-2); }
+
+/* 窄屏：数字字段与分段控件换行铺满 */
+@media (max-width: 480px) {
+  .svc-mode-row .segmented { min-width: 100%; }
+  .svc-num-wrap { min-width: 100%; }
+}

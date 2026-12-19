@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>lobby mockup — 7 卡 4+3</title>
+<style>
+  /* 几何是唯一提取对象；配色仅示意（三主题由壳侧 theme_tokens 承担，稿内不锁死色值）。
+     box-sizing: border-box，getBoundingClientRect 即外框矩形。
+     2026-12-13：加第 7 卡「独自垂钓」→ 卡宽 400→308（4 列 = 4×308+3×24 = 1304），
+     行1 四张 x=68/400/732/1064，行2 三张居中 x=234/566/898，行 y 与卡高不变（224/456，208）。 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #11100f; font-family: "Microsoft YaHei", sans-serif; }
+  .artboard { position: relative; width: 1440px; height: 900px; background: #1b1a19; overflow: hidden; }
+  .blk { position: absolute; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; }
+  .topbar  { left: 0; top: 0; width: 1440px; height: 48px; background: #242322; }
+  .table   { left: 20px; top: 60px; width: 1400px; height: 780px; background: #44331f; }
+  .felt    { left: 30px; top: 70px; width: 1380px; height: 760px; background: #1c5340; }
+  .lobby-head { left: 30px; top: 92px; width: 1380px; height: 88px; background: transparent; border: 0; }
+  .lobby-grid { left: 68px; top: 224px; width: 1304px; height: 440px; background: transparent; border: 0; }
+  .corner-her  { left: 44px; top: 80px; width: 240px; height: 144px; }
+  .idcard-her  { left: 44px; top: 80px; width: 240px; height: 96px; background: #2c283b; }
+  .badge-her   { left: 232px; top: 64px; width: 48px; height: 48px; border-radius: 999px; background: #be8140; }
+  .bubble-her  { left: 44px; top: 180px; width: 200px; height: 40px; background: #2c283b; border-radius: 14px; }
+  .card-21        { left: 68px;   top: 224px; width: 308px; height: 208px; background: #2c283b; }
+  .card-cardbattle{ left: 400px;  top: 224px; width: 308px; height: 208px; background: #2c283b; }
+  .card-match3    { left: 732px;  top: 224px; width: 308px; height: 208px; background: #2c283b; }
+  .card-pachinko  { left: 1064px; top: 224px; width: 308px; height: 208px; background: #2c283b; }
+  .card-fishing   { left: 234px;  top: 456px; width: 308px; height: 208px; background: #2c283b; }
+  .card-fishing-solo { left: 566px; top: 456px; width: 308px; height: 208px; background: #2c283b; }
+  .card-dice      { left: 898px;  top: 456px; width: 308px; height: 208px; background: #2c283b; }
+  .corner-me  { left: 1160px; top: 720px; width: 240px; height: 96px; }
+  .idcard-me  { left: 1160px; top: 720px; width: 240px; height: 96px; background: #2c283b; }
+  .lobby-notice { left: 552px; top: 776px; width: 336px; height: 24px; border-radius: 999px; background: #3e3852; }
+  .chatline { left: 0; top: 852px; width: 1440px; height: 48px; background: #242322; border: 0; }
+  .tag { color: #e8e6e3; font-size: 13px; padding: 6px 10px; }
+</style>
+</head>
+<body>
+<div class="artboard">
+  <div class="topbar blk"></div>
+  <div class="table blk"></div>
+  <div class="felt blk"></div>
+  <div class="lobby-head blk"><span class="tag">暖栗酒馆（招牌）</span></div>
+  <div class="lobby-grid blk"></div>
+  <div class="corner-her blk"></div>
+  <div class="idcard-her blk"><span class="tag">她 · ID 卡</span></div>
+  <div class="badge-her blk"></div>
+  <div class="bubble-her blk"><span class="tag">要玩哪一局？</span></div>
+  <div class="card-21 blk"><span class="tag">21 点</span></div>
+  <div class="card-cardbattle blk"><span class="tag">卡牌战斗</span></div>
+  <div class="card-match3 blk"><span class="tag">消除战斗</span></div>
+  <div class="card-pachinko blk"><span class="tag">弹珠对决</span></div>
+  <div class="card-fishing blk"><span class="tag">钓鱼对决</span></div>
+  <div class="card-fishing-solo blk"><span class="tag">独自垂钓</span></div>
+  <div class="card-dice blk"><span class="tag">骰子对决</span></div>
+  <div class="corner-me blk"></div>
+  <div class="idcard-me blk"><span class="tag">我 · ID 卡</span></div>
+  <div class="lobby-notice blk"></div>
+  <div class="chatline blk"></div>
+</div>
+<script>
+window.MOCKUP_SELS = {
+  topbar: ".artboard .topbar",
+  table: ".artboard .table",
+  felt: ".artboard .felt",
+  lobby_head: ".artboard .lobby-head",
+  lobby_grid: ".artboard .lobby-grid",
+  corner_her: ".artboard .corner-her",
+  idcard_her: ".artboard .idcard-her",
+  badge_her: ".artboard .badge-her",
+  bubble_her: ".artboard .bubble-her",
+  card_21: ".artboard .card-21",
+  card_cardbattle: ".artboard .card-cardbattle",
+  card_match3: ".artboard .card-match3",
+  card_pachinko: ".artboard .card-pachinko",
+  card_fishing: ".artboard .card-fishing",
+  card_fishing_solo: ".artboard .card-fishing-solo",
+  card_dice: ".artboard .card-dice",
+  corner_me: ".artboard .corner-me",
+  idcard_me: ".artboard .idcard-me",
+  lobby_notice: ".artboard .lobby-notice",
+  chatline: ".artboard .chatline",
+};
+</script>
+</body>
+</html>

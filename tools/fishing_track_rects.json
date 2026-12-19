@@ -1,0 +1,33 @@
+{
+ "water": [
+  54,
+  166,
+  1332,
+  550
+ ],
+ "track_panel": [
+  1112,
+  190,
+  250,
+  404
+ ],
+ "track_col": [
+  1290,
+  232,
+  60,
+  346
+ ],
+ "track_readout": [
+  1128,
+  224,
+  156,
+  360
+ ],
+ "_meta": {
+  "artboard": [
+   1440,
+   900
+  ],
+  "source": "fishing_track_mockup.html"
+ }
+}

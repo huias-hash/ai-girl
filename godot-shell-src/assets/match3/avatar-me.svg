@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 6 72 72">
+  <!-- 你·参考稿头像（深发 chibi，项目自绘 2026-09-07） -->
+  <defs>
+    <radialGradient id="g" cx=".38" cy=".3" r="1">
+      <stop offset="0" stop-color="#DCE8FF"/><stop offset="1" stop-color="#7FA8E8"/>
+    </radialGradient>
+  </defs>
+  <circle cx="48" cy="48" r="47" fill="url(#g)"/>
+  <path d="M48 13 C29 13 19 27 20 47 C20.5 55 23 61 26 65 L28 52 C26 38 32 26 48 26 C64 26 70 38 68 52 L70 65 C73 61 75.5 55 76 47 C77 27 67 13 48 13 Z" fill="#33415E"/>
+  <circle cx="48" cy="52" r="20" fill="#FFDFC8"/>
+  <path d="M28 50 C27 32 35 23 48 23 C61 23 69 32 68 50 L61.5 43 L56.5 50.5 L51 42.5 L45.5 50.5 L40 42.5 L34.5 50 Z" fill="#3D4F70"/>
+  <circle cx="40.5" cy="56" r="2.7" fill="#22304A"/>
+  <circle cx="55.5" cy="56" r="2.7" fill="#22304A"/>
+  <circle cx="41.4" cy="55.1" r=".9" fill="#fff"/>
+  <circle cx="56.4" cy="55.1" r=".9" fill="#fff"/>
+  <path d="M36 50.5 l7 -1.8" stroke="#22304A" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M53 48.7 l7 1.8" stroke="#22304A" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M42.5 63.5 q6 4.5 11.5 -1" stroke="#8A4A34" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg>

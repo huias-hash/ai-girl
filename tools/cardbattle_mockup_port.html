@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  G2 卡牌战斗（Cardbattle）· 竖屏视觉稿 720×1280（手机端 godot-mobile，1:1 画板）
+  真纵向分栏：她身份卡+气泡 → 她背面手牌+牌堆 → 中央战场 → 你的手牌 →
+  你的身份卡 → 底部操作区（技能 2×2 网格 + 主行动行）→ 聊天条。
+  安全区：左右各 16dp，内容右界 ≤704；主操作落底部，拇指可达弧内。
+
+  契约口径（与桌面版同语义键，状态机/消息契约零改动；后端协议不变）：
+  · topbar 顶栏；table / felt 木沿桌与毡面；idcard_her 她的身份卡；bubble_her 气泡。
+  · hand_her 她的背面手牌；deck_her 牌堆计数 pill；center_field 中央战场；hand_me 你的手牌。
+  · idcard_me 我的身份卡；controls 操作区（筹码/开局/技能组/主行动组/结算组）；chatline 聊天条。
+  · 三态经 ?state=bet|play|settled 切换；安全区标注层 ?safe=1；提取默认落在 bet 态。
+  提取：tools/extract_cardbattle_port_rects.py（Playwright 真 DOM 提取）→ cardbattle_rects_port.json。
+============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>G2 卡牌战斗 · 竖屏 720×1280</title>
+<link rel="stylesheet" href="../需求/视觉稿/游戏UI_20260923/final-v2/mockup.css">
+<style>
+.page { width: 720px; }
+.artboard { position: relative; width: 720px; height: 1280px; background: var(--bg); }
+.topbar { height: 48px; }
+
+.table { position: absolute; left: 16px; top: 56px; width: 688px; height: 1176px;
+  border-radius: 20px; padding: 8px;
+  background:
+    var(--noise),
+    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 40%, rgba(0,0,0,.22) 100%),
+    repeating-linear-gradient(91deg,
+      var(--wood-hi) 0 4px, var(--wood-mid) 4px 7px,
+      var(--wood-lo) 7px 9px, var(--wood-mid) 9px 13px);
+  background-blend-mode: overlay, soft-light, normal;
+  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 0 var(--wood-edge); }
+.felt { position: absolute; left: 8px; top: 8px; width: 672px; height: 1160px;
+  border-radius: 14px;
+  background:
+    var(--noise),
+    radial-gradient(ellipse 80% 70% at 50% 38%,
+      color-mix(in srgb, var(--felt-inner) 62%, #000 12%) 0%,
+      color-mix(in srgb, var(--felt-mid) 58%, #000 22%) 55%,
+      color-mix(in srgb, var(--felt-outer) 55%, #000 38%) 100%);
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--felt-outer) 60%, #000),
+    inset 0 2px 12px rgba(0,0,0,.34), inset 0 0 120px var(--felt-shade),
+    0 1px 0 rgba(255,255,255,.10); }
+.felt::before { content: ""; position: absolute; inset: 12px; border-radius: 11px;
+  border: 2px dashed var(--stitch); pointer-events: none; }
+.chatline { height: 48px; }
+
+/* ---------- 双方身份卡 ---------- */
+.idcard { position: absolute; width: 320px; height: 128px; z-index: 11;
+  background: var(--surface); border-radius: 14px; padding: 9px 12px;
+  box-shadow: 0 3px 0 rgba(0,0,0,.22), var(--shadow-3); }
+.idcard_her { left: 28px; top: 56px; border: 2px solid var(--idc-her); border-left: 5px solid var(--idc-her); }
+.idcard_me { left: 28px; top: 508px; height: 141px; border: 2px solid var(--info); border-left: 5px solid var(--info); }
+.idc-top { display: flex; align-items: center; gap: 10px; }
+.idc-av { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex: none;
+  border: 2px solid var(--bg-sunken); background: var(--bg-sunken); }
+.idc-meta { display: flex; flex-direction: column; line-height: 1.3; flex: 1; }
+.idc-meta .name { font-size: 14px; font-weight: 800; color: var(--text); }
+.idc-meta .state { font-size: 11px; color: var(--text-2); }
+.idc-rows { margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+.hpbar { flex: 1; height: 10px; border-radius: 6px; background: var(--seg-empty); overflow: hidden; }
+.hpbar > i { display: block; height: 100%; border-radius: 6px; }
+.idcard_her .hpbar > i { background: var(--idc-her); }
+.idcard_me .hpbar > i { background: var(--info); }
+.pips { display: flex; gap: 4px; }
+.pips b { width: 11px; height: 13px; border-radius: 3px; background: var(--seg-empty); display: block; }
+.pips b.on { background: var(--gold); }
+
+.bubble_her { position: absolute; left: 360px; top: 56px; width: 332px; height: 128px; z-index: 11;
+  background: var(--bubble-her); border: 1px solid var(--bubble-her-border); border-radius: 12px;
+  padding: 10px 14px; font-size: 12.5px; line-height: 1.55; color: var(--text);
+  box-shadow: var(--shadow-2); display: flex; align-items: center; }
+.bubble_her::before { content: ""; position: absolute; top: -5px; left: 24px; width: 10px; height: 10px;
+  background: inherit; border-left: 1px solid var(--bubble-her-border); border-top: 1px solid var(--bubble-her-border);
+  transform: rotate(45deg); }
+
+/* ---------- 她的背面手牌 + 牌堆 pill ---------- */
+.hand_her { position: absolute; left: 28px; top: 284px; width: 664px; height: 92px; z-index: 10;
+  display: flex; align-items: center; gap: 12px; }
+.back { width: 48px; height: 58px; border-radius: 8px; flex: none;
+  background: repeating-linear-gradient(135deg, #3A2A3E 0 6px, #2C1F30 6px 12px);
+  border: 1.5px solid rgba(255,255,255,.25); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.deck_her { position: absolute; left: 560px; top: 192px; width: 132px; height: 84px; z-index: 12;
+  display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: rgba(0,0,0,.46); color: rgba(255,255,255,.92); font-size: 11px; }
+
+/* ---------- 中央战场 ---------- */
+.center_field { position: absolute; left: 28px; top: 192px; width: 664px; height: 84px; z-index: 11;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px;
+  background: rgba(0,0,0,.18); border: 1px solid var(--stitch); border-radius: 14px; }
+.center_field .wheel { width: 64px; height: 64px; border-radius: 50%;
+  background: conic-gradient(from 20deg, #C99A2E, #7C3A2E, #2E5E4A, #34598F, #6A3FA8, #C99A2E);
+  border: 3px solid var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.center_field .pot { font-family: var(--font-mono); font-size: 15px; color: var(--gold); font-weight: 800; }
+.center_field .feed { width: 100%; font-size: 11.5px; color: var(--text-2); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 你的手牌（7 张缩排，右界 ≤704，居中） ---------- */
+.hand_me { position: absolute; left: 28px; top: 388px; width: 664px; height: 112px; z-index: 10;
+  display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cb-card { width: 86px; height: 112px; border-radius: 10px; flex: none; padding: 7px 6px;
+  background: var(--surface); border: 1.5px solid var(--border); box-shadow: 0 3px 8px rgba(0,0,0,.30);
+  display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.cb-card.sel { border-color: var(--gold); transform: translateY(-6px); box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+.cb-card .cost { align-self: flex-start; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--gold); color: #3A2A10; font-family: var(--font-mono); font-weight: 800;
+  font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.cb-card .ico { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center;
+  justify-content: center; font-size: 17px; }
+.cb-card .nm { font-size: 10.5px; color: var(--text); text-align: center; line-height: 1.2; }
+.ico.light { background: #e05a5b; }
+.ico.heavy { background: #c93148; }
+.ico.shield { background: #5b9be0; }
+.ico.heal { background: #5fbf7a; }
+.ico.disrupt { background: #e8b93f; }
+
+/* ---------- 操作区（底部：技能 2×2 网格 + 主行动行） ---------- */
+.controls { position: absolute; left: 16px; top: 657px; width: 688px; height: 255px; z-index: 11;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px;
+  background: rgba(0,0,0,.22); border: 1.5px solid var(--stitch); border-radius: 16px;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,.28); padding: 12px 18px; }
+.main_row { position: absolute; left: 16px; top: 1136px; width: 688px; height: 96px; z-index: 11;
+  display: flex; align-items: center; justify-content: center; gap: 12px; }
+.hint_band { position: absolute; left: 16px; top: 920px; width: 688px; height: 208px; z-index: 11; }
+.controls .vrow { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.controls .hrow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.chips_row { display: flex; gap: 10px; }
+.chip { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-weight: 800; font-size: 12px; color: #fff;
+  border: 4px dashed rgba(255,255,255,.78); box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+.chip.c10 { background: radial-gradient(circle at 50% 40%, #5B86C9, #34598F); }
+.chip.c50 { background: radial-gradient(circle at 50% 40%, #4FA87A, #2E7350); }
+.chip.c100 { background: radial-gradient(circle at 50% 40%, #C25B52, #9C352F); }
+.chip.c500 { background: radial-gradient(circle at 50% 40%, #4A4642, #2A2724); }
+.btn { border: 0; border-radius: 14px; padding: 10px 16px; font-weight: 800; font-size: 14px; min-height: 48px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.btn .sub { font-size: 10.5px; font-weight: 500; opacity: .82; }
+.btn.gold { background: linear-gradient(155deg, var(--gold), var(--gold-deep)); color: #3A2A10; }
+.btn.gold2 { background: linear-gradient(155deg, #E8B86A, var(--gold)); color: #3A2A10; }
+.btn.ink { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn.blue { background: #2E5E8A; color: #fff; }
+.btn.pink { background: #8A3A55; color: #fff; }
+.btn.on_felt { background: rgba(0,0,0,.38); color: rgba(255,255,255,.95); }
+.grp-label { font-size: 11px; color: var(--text-3); font-weight: 700; letter-spacing: .08em; }
+
+/* 三态显隐 */
+.grp-bet, .grp-play, .grp-settle { display: none; }
+.st-bet .grp-bet, .st-play .grp-play, .st-settled .grp-settle { display: flex; }
+
+/* 安全区标注层（?safe=1 显示；不入提取） */
+.safezone { display: none; position: absolute; left: 16px; top: 48px; width: 688px; height: 1176px;
+  z-index: 30; border: 2px dashed #FF5252; border-radius: 16px; pointer-events: none; }
+.safezone .thumb { position: absolute; left: 0; right: 0; top: 427px; height: 797px;
+  border-top: 2px dotted #FF5252; }
+.safezone .thumb::after { content: "拇指可达区（主操作中心 y ≥ 427）"; position: absolute;
+  top: 6px; left: 16px; color: #FF5252; font-size: 11px; }
+.st-safe .safezone { display: block; }
+
+/* 结算演示层（不入 layout） */
+.settle-mask { position: absolute; inset: 56px 16px 48px; z-index: 20; display: none;
+  align-items: center; justify-content: center; background: rgba(10, 16, 12, .55); }
+.st-settled .settle-mask { display: flex; }
+.settle-card { width: 520px; min-height: 200px; border-radius: 22px; padding: 30px 32px; text-align: center;
+  background: var(--surface); border: 2px solid var(--gold); box-shadow: 0 10px 34px rgba(0,0,0,.45), var(--shadow-3); }
+.settle-card h3 { font-family: var(--font-display); font-size: 26px; letter-spacing: .12em; color: var(--text); }
+.settle-card .net { margin-top: 8px; font-size: 13px; color: var(--text-2); font-family: var(--font-mono); }
+.settle-card .row { margin-top: 20px; display: flex; gap: 12px; justify-content: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="cap"><b>G2 卡牌战斗 · 竖屏 720×1280 —— 纵向分栏</b>
+    <span>她的手牌在上 / 你的手牌在下，中央战场；点选手牌 → 点出牌，两步落槽，无拖拽。</span></div>
+
+  <div class="artboard" id="artboard">
+    <div class="topbar">
+      <span class="dot"></span>
+      <span class="ttl">卡牌战斗 · 命运轮对决</span>
+      <span class="sp"></span>
+      <span class="coinpill">💰 1,240</span>
+      <span class="sp"></span>
+      <button class="icon-btn txt">📖 玩法</button>
+      <button class="icon-btn txt">💬 记录</button>
+      <button class="icon-btn">🔊</button>
+      <button class="icon-btn txt">离桌</button>
+    </div>
+
+    <div class="table"><div class="felt"></div></div>
+
+    <div class="idcard idcard_her">
+      <div class="idc-top">
+        <span class="idc-av"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="32" fill="#F7E8DF"/><path d="M10 38 Q8 10 32 10 Q56 10 54 38 Q52 24 43 22 Q39 28 32 27 Q25 28 21 22 Q12 24 10 38Z" fill="#B5654F"/><circle cx="24" cy="38" r="2.6" fill="#4A3A33"/><circle cx="40" cy="38" r="2.6" fill="#4A3A33"/></svg></span>
+        <span class="idc-meta"><span class="name">可栗</span><span class="state">盯着你的手牌</span></span>
+      </div>
+      <div class="idc-rows">
+        <div class="hpbar"><i style="width:62%"></i></div>
+        <div class="pips"><b class="on"></b><b class="on"></b><b></b><b></b></div>
+      </div>
+    </div>
+    <div class="bubble_her">她转着硬币，笑而不语。先挑个筹码下注吧。</div>
+
+    <div class="hand_her">
+      <span class="back"></span><span class="back"></span><span class="back"></span>
+      <span class="back"></span><span class="back"></span>
+    </div>
+    <div class="deck_her">牌堆 18 · 手牌 5</div>
+
+    <div class="center_field">
+      <div class="wheel"></div>
+      <div class="pot">奖池 200 · 命运轮：第 3 回合转动</div>
+      <div class="feed" data-feed>战报流：等待开局。</div>
+    </div>
+
+    <div class="hand_me" id="handMe"></div>
+
+    <div class="idcard idcard_me">
+      <div class="idc-top">
+        <span class="idc-av"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="32" fill="#EAF0F7"/><circle cx="32" cy="26" r="11" fill="#5C6B7A"/><path d="M12 52 Q14 34 32 34 Q50 34 52 52Z" fill="#5C6B7A"/></svg></span>
+        <span class="idc-meta"><span class="name">你</span><span class="state">挑战者</span></span>
+      </div>
+      <div class="idc-rows">
+        <div class="hpbar"><i style="width:100%"></i></div>
+        <div class="pips"><b class="on"></b><b class="on"></b><b></b><b></b></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="vrow grp-bet">
+        <span class="grp-label">押注 · 点选筹码</span>
+        <div class="chips_row">
+          <span class="chip c10">10</span><span class="chip c50">50</span>
+          <span class="chip c100">100</span><span class="chip c500">500</span>
+        </div>
+        <button class="btn gold">确认开局<span class="sub">点选筹码下注</span></button>
+      </div>
+      <div class="vrow grp-play">
+        <span class="grp-label">技能 · 每局限一次</span>
+        <div class="skill-grid">
+          <button class="btn ink">轮盘 ·1⚡<span class="sub">20%×2 / 50%无 / 30%自伤5</span></button>
+          <button class="btn pink">孤注一掷 ·2⚡<span class="sub">40% 重创 / 60% 自伤</span></button>
+          <button class="btn ink">重骰 ·1⚡<span class="sub">重转本回合命运轮</span></button>
+          <button class="btn gold2">背水一战<span class="sub">下一击×2 · 每回合自伤2</span></button>
+          <button class="btn gold">融合<span class="sub">选中同名≥2张的牌</span></button>
+        </div>
+        <div class="hrow">
+          <button class="btn gold">出牌<span class="sub">先点选一张手牌</span></button>
+          <button class="btn blue">弃1抽1</button>
+          <button class="btn ink">结束回合</button>
+        </div>
+      </div>
+      <div class="hrow grp-settle">
+        <button class="btn gold2">再来一局 · 同注</button>
+        <button class="btn gold">翻倍再战</button>
+        <button class="btn on_felt">换注再来</button>
+      </div>
+    </div>
+
+    <div class="main_row"></div>
+    <div class="hint_band"></div>
+
+    <div class="chatline">
+      <div class="input">随时和她说句话…</div>
+      <button class="send" title="发送">➤</button>
+    </div>
+
+    <div class="safezone"><div class="thumb"></div></div>
+
+    <div class="settle-mask">
+      <div class="settle-card">
+        <h3>你赢了！</h3>
+        <div class="net">第 4 回合 · 她 HP 归零 · 净变动 +120</div>
+        <div class="row">
+          <button class="btn gold">再来一局</button>
+          <button class="btn ink">回大厅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <i>竖屏分区（上下分栏）</i>：顶栏 → 她的身份卡+气泡 → 她的背面手牌+牌堆 → 中央战场
+    （命运轮/奖池/战报预览）→ 你的手牌（7 张缩排不溢出）→ 你的身份卡 → 底部操作区 → 聊天条。
+    主 CTA 落底部；命中区 ≥48px、相邻间距 ≥8px；点手牌→点出牌两步落槽，无横向拖拽；顶部只放状态与返回。
+  </div>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var state = params.get('state') || 'bet';
+  document.getElementById('artboard').classList.add('st-' + state);
+  if (params.get('safe') === '1') document.getElementById('artboard').classList.add('st-safe');
+
+  var CARDS = [
+    { kind: 'light', cost: 1, name: '轻击' },
+    { kind: 'heavy', cost: 2, name: '重击' },
+    { kind: 'shield', cost: 1, name: '护盾' },
+    { kind: 'heal', cost: 1, name: '治疗' },
+    { kind: 'disrupt', cost: 2, name: '扰乱' },
+    { kind: 'light', cost: 1, name: '连斩' },
+    { kind: 'heavy', cost: 2, name: '重锤' }
+  ];
+  var ICO = { light: '⚔', heavy: '🗡', shield: '🛡', heal: '✚', disrupt: '✦' };
+  var hand = document.getElementById('handMe');
+  CARDS.forEach(function (c, i) {
+    var el = document.createElement('div');
+    el.className = 'cb-card' + (i === 1 ? ' sel' : '');
+    el.innerHTML = '<span class="cost">' + c.cost + '</span>' +
+      '<span class="ico ' + c.kind + '">' + ICO[c.kind] + '</span>' +
+      '<span class="nm">' + c.name + '</span>';
+    hand.appendChild(el);
+  });
+
+  var COPY = {
+    bet: { bubble: '她转着硬币，笑而不语。先挑个筹码下注吧。', feed: '战报流：等待开局。' },
+    play: { bubble: '我这步可不会留手哦。', feed: '你 轻击 · 对她造成 12 点伤害' },
+    settled: { bubble: '这把你就差一点，休息下再来一局？', feed: '本局结束 · 你赢了！' }
+  };
+  var c = COPY[state] || COPY.bet;
+  document.querySelector('.bubble_her').textContent = c.bubble;
+  document.querySelector('[data-feed]').textContent = c.feed;
+
+  window.MOCKUP_SELS = {
+    topbar: ".artboard .topbar",
+    table: ".artboard .table",
+    felt: ".artboard .felt",
+    idcard_her: ".artboard .idcard_her",
+    bubble_her: ".artboard .bubble_her",
+    hand_her: ".artboard .hand_her",
+    deck_her: ".artboard .deck_her",
+    center_field: ".artboard .center_field",
+    hand_me: ".artboard .hand_me",
+    idcard_me: ".artboard .idcard_me",
+    controls: ".artboard .controls",
+    main_row: ".artboard .main_row",
+    hint_band: ".artboard .hint_band",
+    chatline: ".artboard .chatline"
+  };
+})();
+</script>
+</body>
+</html>

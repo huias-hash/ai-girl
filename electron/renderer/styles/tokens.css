@@ -1,0 +1,390 @@
+/* ============================================================
+   设计令牌（Apple HIG 改版，2026-12-06 · P0-1）
+   单一事实来源：需求/归档/HIG改版_20261205/界面设计规范_AppleHIG改版_20261205.md §2 全表。
+   两层结构：
+     ① 语义层（HIG 命名，新增代码只用这一层）
+        --sp-* / --r-* / --fs-* / --h-* / --label-* / --fill-* /
+        --separator* / --surface* / --bg-* / --elev-* / --mat-* /
+        --blue~--gray（fill + *-text）
+     ② 兼容层（旧名 → 新语义的别名；旧选择器零改动吃上新值）
+        --bg / --surface / --text / --border / --accent* / --shadow-* /
+        --fs-xs..xl / --control-h / --nav-w / --t-*
+   主题：:root=light（默认）、[data-theme="dark"]、[data-theme="dusk"]。
+   三主题全量覆盖，不回落浅色；--float-surface / --moment-text 已删除
+   （浮层统一 --mat-popover，说说正文 --label）。
+   ============================================================ */
+
+:root {
+  /* ---- §2.1 间距（8pt 栅格 + 4pt 半步） ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+  --sp-9: 48px;
+
+  /* ---- §2.2 圆角（5 档 + 胶囊） ---- */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  /* ---- §2.3 字体与字号（10 档；--fs-scale 供「外观→字号：大」×1.15） ---- */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+          "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --fs-scale: 1;
+  --fs-caption: calc(11px * var(--fs-scale));   /* 最小字号 */
+  --fs-footnote: calc(12px * var(--fs-scale));
+  --fs-callout: calc(13px * var(--fs-scale));
+  --fs-body: calc(14px * var(--fs-scale));
+  --fs-headline: calc(14px * var(--fs-scale));
+  --fs-title3: calc(15px * var(--fs-scale));
+  --fs-title2: calc(17px * var(--fs-scale));
+  --fs-title1: calc(22px * var(--fs-scale));
+  --fs-large: calc(26px * var(--fs-scale));
+  --fs-display: calc(40px * var(--fs-scale));
+  --lh-caption: 14px;
+  --lh-footnote: 16px;
+  --lh-callout: 18px;
+  --lh-body: 22px;
+  --lh-headline: 20px;
+  --lh-title3: 22px;
+  --lh-title2: 26px;
+  --lh-title1: 30px;
+  --lh-large: 34px;
+  --lh-display: 48px;
+
+  /* ---- §2.4 控件高度（四档；主窗最小点击区 28×28） ---- */
+  --h-sm: 22px;
+  --h-md: 28px;
+  --h-lg: 36px;
+  --h-xl: 44px;
+
+  /* ---- §8 图标展示尺寸（24 viewBox / stroke 1.5 → 16px） ---- */
+  --icon-16: 16px;
+
+  /* ---- §2.5 中性色（light） ---- */
+  --bg-window: #ECECEC;
+  --bg-content: #F5F5F7;
+  --bg-sidebar: #E6E6E6;
+  --surface: #FFFFFF;
+  --surface-2: #F2F2F7;
+  --fill-1: rgba(120, 120, 128, .20);
+  --fill-2: rgba(120, 120, 128, .16);
+  --fill-3: rgba(120, 120, 128, .12);
+  --fill-4: rgba(116, 116, 128, .08);
+  --separator: rgba(0, 0, 0, .10);
+  --separator-opaque: #C6C6C8;
+  --label: #1D1D1F;
+  --label-2: rgba(60, 60, 67, .78);   /* 承载说明文字 → 对白底 5.0:1（验收线 4.5） */
+  --label-3: rgba(60, 60, 67, .38);   /* 只许承载装饰（时间戳/占位/分隔） */
+  --label-4: rgba(60, 60, 67, .22);
+
+  /* ---- §2.6 主色（装饰档 / 承载文字档分离） ---- */
+  --primary: #E8746A;
+  --primary-solid: #C94A40;   /* 实底按钮：白字 4.6:1 */
+  --primary-hover: #B8433A;
+  --primary-pressed: #A63B33;
+  --primary-soft: #FDEEE9;
+  --primary-text: #B5433A;
+  --on-primary: #FFFFFF;
+
+  /* 语义色：fill 用于装饰/图标，*-text 用于承载文字 */
+  --blue: #007AFF;    --blue-text: #0060DF;
+  --green: #34C759;   --green-text: #1F7A34;
+  --red: #FF3B30;     --red-text: #D70015;
+  --orange: #FF9500;  --orange-text: #B25000;
+  --yellow: #FFCC00;  --yellow-text: #8A6A00;
+  --purple: #AF52DE;  --purple-text: #8E3BB8;
+  --teal: #30B0C7;    --teal-text: #0B7A8C;
+  --indigo: #5856D6;  --indigo-text: #4744B8;
+  --pink: #FF2D55;    --pink-text: #D0143C;
+  --gray: #8E8E93;    --gray-text: #6E6E73;
+
+  /* 领域色：金（游戏彩头）/ 毡面 / 牌墨 */
+  --gold: #F5C64F;
+  --gold-deep: #A06F15;
+  --gold-ink: #3A2A10;
+  --felt-inner: #AECBBB;
+  --felt-mid: #7FA08D;
+  --felt-outer: #6E8C7B;
+  --felt-rim: #B9A78F;
+  --felt-shade: rgba(30, 60, 45, .25);
+  --card-ink: #33302D;
+  --card-red: #C4453C;
+  --card-back: #A8453A;
+
+  /* ---- §2.7 阴影（3 级，全部极轻） ---- */
+  --elev-0: none;
+  --elev-1: 0 0 0 .5px rgba(0, 0, 0, .08), 0 1px 2px rgba(0, 0, 0, .04);
+  --elev-2: 0 0 0 .5px rgba(0, 0, 0, .10), 0 2px 6px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .14);
+  --elev-3: 0 0 0 .5px rgba(0, 0, 0, .12), 0 6px 16px rgba(0, 0, 0, .12), 0 24px 60px rgba(0, 0, 0, .26);
+
+  /* ---- §2.8 材质 ---- */
+  --mat-toolbar: rgba(236, 236, 236, .80);
+  --mat-sidebar: rgba(236, 236, 236, .72);
+  --mat-popover: rgba(246, 246, 246, .82);
+  --mat-sheet: rgba(250, 250, 250, .92);
+  --mat-blur: saturate(180%) blur(30px);
+  --mat-blur-lg: saturate(180%) blur(20px);
+
+  /* ---- §2.9 动效（四级） ---- */
+  --dur-micro: 120ms;
+  --dur-standard: 220ms;
+  --dur-emphasis: 340ms;
+  --dur-reward: 420ms;
+  --ease-micro: cubic-bezier(.2, 0, 0, 1);
+  --ease-standard: cubic-bezier(.2, .8, .2, 1);
+  --ease-emphasis: cubic-bezier(.16, 1, .3, 1);
+  --ease-reward: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* ============================================================
+     兼容层：旧名 → 新语义（改版期过渡）
+     ============================================================ */
+  --bg: var(--bg-content);
+  --bg-sunken: var(--bg-window);
+  --surface-hover: var(--surface-2);
+  --border: var(--separator);
+  --border-strong: var(--separator-opaque);
+  --text: var(--label);
+  --text-2: var(--label-2);
+  --text-3: var(--label-3);
+  --text-inverse: #FFFFFF;
+
+  --accent: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-soft: var(--primary-soft);
+  --accent-text: var(--primary-text);
+
+  --success: var(--green-text);   --success-soft: color-mix(in srgb, var(--green) 14%, transparent);
+  --warning: var(--orange-text);  --warning-soft: color-mix(in srgb, var(--orange) 14%, transparent);
+  --danger: var(--red-text);      --danger-soft: color-mix(in srgb, var(--red) 14%, transparent);
+  --info: var(--blue-text);       --info-soft: color-mix(in srgb, var(--blue) 12%, transparent);
+
+  --bubble-her: var(--surface);
+  --bubble-her-border: transparent;
+  --bubble-me: var(--primary-solid);
+  --bubble-me-text: var(--on-primary);
+  --search-hit: color-mix(in srgb, var(--primary) 18%, transparent);
+
+  --shadow-1: var(--elev-1);
+  --shadow-2: var(--elev-2);
+  --shadow-3: var(--elev-3);
+
+  --fs-xs: var(--fs-caption);
+  --fs-sm: var(--fs-callout);
+  --fs-md: var(--fs-body);
+  --fs-lg: var(--fs-title3);
+  --fs-xl: var(--fs-title2);
+
+  --control-h: var(--h-md);
+  --nav-w: 220px;
+
+  --t-fast: var(--dur-micro) var(--ease-micro);
+  --t-med: var(--dur-standard) var(--ease-standard);
+  --t-slow: var(--dur-emphasis) var(--ease-emphasis);
+
+  --on-fill: var(--on-primary);
+
+  /* 游戏特效语义色（game/shared 消费，浅/深同值=原粒子常量） */
+  --fx-dmg: #FF8A8A;
+  --fx-heal: #9CE8B8;
+  --fx-gold: var(--gold);
+}
+
+/* ---- 栗色主色（备选；documentElement data-primary="chestnut"） ----
+   只覆盖主色层，暗色/黄昏主题的 accent 自成一套不受影响 */
+[data-primary="chestnut"] {
+  --primary: #8A4A2E;
+  --primary-solid: #8A4A2E;   /* 白字 6.7:1 */
+  --primary-hover: #773E26;
+  --primary-pressed: #66331F;
+  --primary-soft: #F4E7DE;
+  --primary-text: #6E3A22;
+}
+
+/* ---- 字号档：大（--fs-scale ×1.15，仅文字，不动骨架） ---- */
+[data-font-size="large"] { --fs-scale: 1.15; }
+
+/* ---- 材质开关（外观面板「界面材质」）：关 → 全部换成不透明实底，去掉 blur ----
+   注：属性名与主进程回报的 data-material="mica|solid" 分开，避免互相覆盖 */
+[data-mat-off] {
+  --mat-toolbar: var(--bg-window);
+  --mat-sidebar: var(--bg-window);
+  --mat-popover: var(--surface);
+  --mat-sheet: var(--surface);
+  --mat-blur: none;
+  --mat-blur-lg: none;
+}
+
+/* ---- 减弱动效（外观面板开关 + 系统 prefers-reduced-motion） ---- */
+[data-reduce-motion] {
+  --t-fast: 0ms linear;
+  --t-med: 0ms linear;
+  --t-slow: 0ms linear;
+  --dur-micro: 0ms;
+  --dur-standard: 0ms;
+  --dur-emphasis: 0ms;
+}
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms linear;
+    --t-med: 0ms linear;
+    --t-slow: 0ms linear;
+  }
+}
+
+/* ============================================================
+   dark
+   ============================================================ */
+[data-theme="dark"] {
+  --bg-window: #1E1E1E;
+  --bg-content: #1C1C1E;
+  --bg-sidebar: #262626;
+  --surface: #2C2C2E;
+  --surface-2: #3A3A3C;
+  --fill-1: rgba(120, 120, 128, .36);
+  --fill-2: rgba(120, 120, 128, .32);
+  --fill-3: rgba(120, 120, 128, .24);
+  --fill-4: rgba(116, 116, 128, .18);
+  --separator: rgba(255, 255, 255, .12);
+  --separator-opaque: #38383A;
+  --label: #F5F5F7;
+  --label-2: rgba(235, 235, 245, .70);
+  --label-3: rgba(235, 235, 245, .38);
+  --label-4: rgba(235, 235, 245, .22);
+  --text-inverse: #1B1A19;
+
+  --primary: #E8708C;
+  --primary-solid: #E8708C;
+  --primary-hover: #F0829A;
+  --primary-pressed: #D9627E;
+  --primary-soft: #3A252C;
+  --primary-text: #F08CA2;
+  --on-primary: #1B1A19;
+
+  --blue: #0A84FF;    --blue-text: #4DA3FF;
+  --green: #30D158;   --green-text: #4CD97B;
+  --red: #FF453A;     --red-text: #FF6961;
+  --orange: #FF9F0A;  --orange-text: #FFB340;
+  --yellow: #FFD60A;  --yellow-text: #FFD60A;
+  --purple: #BF5AF2;  --purple-text: #D08BFF;
+  --teal: #40C8E0;    --teal-text: #5ED6EA;
+  --indigo: #5E5CE6;  --indigo-text: #8A88F0;
+  --pink: #FF375F;    --pink-text: #FF6E8A;
+  --gray: #8E8E93;    --gray-text: #AEAEB2;
+
+  --gold: #F5C64F;
+  --gold-deep: #C08B2A;
+  --gold-ink: #3A2A10;
+  --felt-inner: #2F8160;
+  --felt-mid: #1F5F45;
+  --felt-outer: #164A36;
+  --felt-rim: #4A3527;
+  --felt-shade: rgba(0, 0, 0, .5);
+
+  --elev-1: 0 0 0 .5px rgba(0, 0, 0, .3), 0 1px 2px rgba(0, 0, 0, .18);
+  --elev-2: 0 0 0 .5px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .45);
+  --elev-3: 0 0 0 .5px rgba(0, 0, 0, .5), 0 8px 20px rgba(0, 0, 0, .45), 0 24px 60px rgba(0, 0, 0, .6);
+
+  --mat-toolbar: rgba(30, 30, 30, .80);
+  --mat-sidebar: rgba(30, 30, 30, .72);
+  --mat-popover: rgba(40, 40, 40, .82);
+  --mat-sheet: rgba(44, 44, 46, .92);
+
+  --fx-dmg: #FF8A8A;
+  --fx-heal: #9CE8B8;
+  --fx-gold: #F5C64F;
+}
+
+/* ============================================================
+   dusk（暮蓝紫底 + 琥珀灯火）
+   ============================================================ */
+[data-theme="dusk"] {
+  --bg-window: #1E1B2A;
+  --bg-content: #232030;
+  --bg-sidebar: #262236;
+  --surface: #2C283B;
+  --surface-2: #353046;
+  --fill-1: rgba(160, 150, 190, .32);
+  --fill-2: rgba(160, 150, 190, .26);
+  --fill-3: rgba(160, 150, 190, .20);
+  --fill-4: rgba(160, 150, 190, .14);
+  --separator: rgba(255, 255, 255, .10);
+  --separator-opaque: #3E3852;
+  --label: #EFEBE3;
+  --label-2: rgba(239, 235, 227, .72);
+  --label-3: rgba(239, 235, 227, .40);
+  --label-4: rgba(239, 235, 227, .22);
+  --text-inverse: #232030;
+
+  --primary: #BE8140;
+  --primary-solid: #E0A969;   /* 亮琥珀实底 + 深墨字 7.3:1 */
+  --primary-hover: #CE9354;
+  --primary-pressed: #C48548;
+  --primary-soft: #3A3145;
+  --primary-text: #F2B980;
+  --on-primary: #2A2138;
+
+  --blue: #0A84FF;    --blue-text: #6FA8FF;
+  --green: #30D158;   --green-text: #7FD49A;
+  --red: #FF453A;     --red-text: #F2867F;
+  --orange: #FF9F0A;  --orange-text: #E8B267;
+  --yellow: #FFD60A;  --yellow-text: #E7CE78;
+  --purple: #BF5AF2;  --purple-text: #D3A0F5;
+  --teal: #40C8E0;    --teal-text: #7FD3E2;
+  --indigo: #5E5CE6;  --indigo-text: #A2A0F0;
+  --pink: #FF375F;    --pink-text: #F58AA4;
+  --gray: #8E8E93;    --gray-text: #B0AABE;
+
+  --gold: #E0BE72;
+  --gold-deep: #A06F15;
+  --gold-ink: #3A2A10;
+  --felt-inner: #454C71;
+  --felt-mid: #343A5A;
+  --felt-outer: #262B45;
+  --felt-rim: #4E4034;
+  --felt-shade: rgba(10, 8, 25, .55);
+
+  --elev-1: 0 0 0 .5px rgba(0, 0, 0, .3), 0 1px 2px rgba(8, 5, 20, .28);
+  --elev-2: 0 0 0 .5px rgba(0, 0, 0, .4), 0 2px 8px rgba(8, 5, 20, .45), 0 8px 24px rgba(8, 5, 20, .55);
+  --elev-3: 0 0 0 .5px rgba(0, 0, 0, .5), 0 8px 20px rgba(8, 5, 20, .55), 0 24px 60px rgba(8, 5, 20, .68);
+
+  --mat-toolbar: rgba(30, 27, 42, .80);
+  --mat-sidebar: rgba(30, 27, 42, .72);
+  --mat-popover: rgba(38, 34, 54, .84);
+  --mat-sheet: rgba(44, 40, 59, .92);
+
+  --fx-dmg: #E59696;
+  --fx-heal: #96D4AC;
+  --fx-gold: #E0BE72;
+}
+
+/* ============================================================
+   全局动效降级：系统减弱动效 / 应用内开关（§2.9 / §9）
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .15s !important; animation-iteration-count: 1 !important;
+      transition-duration: .15s !important; }
+}
+[data-motion="reduced"] * {
+  animation-duration: .15s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .15s !important;
+}
+[data-motion="reduced"] .dot.thinking,
+[data-motion="reduced"] .typing-dots span { animation: none !important; opacity: 1; }

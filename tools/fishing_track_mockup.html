@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>fishing duel — 追带面板（1440×900）</title>
+<style>
+  /* G6 钓鱼对决 · P5 换追带（2026-12-13）：只提取「追带竖柱」语义块。
+     画板与 FishingLayout 同 1440×900；面板落在湖面右侧（water [54,166,1332,550] 内侧），
+     左读数列 156 + 右竖柱 60；面板 250×404 竖排——与独自垂钓的追带面板同构，只换几何。
+     竖向止于 y=594（我的身份卡 622 起，不许压到）。几何是唯一提取对象，配色仅示意。 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #11100f; font-family: "Microsoft YaHei", sans-serif; }
+  .artboard { position: relative; width: 1440px; height: 900px; background: #141a1e; overflow: hidden; }
+  .blk { position: absolute; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; }
+  .water { left: 54px; top: 166px; width: 1332px; height: 550px; background: #1c3a4a; border-radius: 0; }
+  .track-panel { left: 1112px; top: 190px; width: 250px; height: 404px; background: #1f272c; }
+  .track-col { left: 1290px; top: 232px; width: 60px; height: 346px; background: #16202a; }
+  .track-readout { left: 1128px; top: 224px; width: 156px; height: 360px; background: transparent; border: 0; }
+  .tag { color: #e8e6e3; font-size: 13px; padding: 6px 10px; }
+</style>
+</head>
+<body>
+<div class="artboard">
+  <div class="water blk"></div>
+  <div class="track-panel blk"><span class="tag">追带</span></div>
+  <div class="track-col blk"></div>
+  <div class="track-readout blk"><span class="tag">读数列</span></div>
+</div>
+<script>
+window.MOCKUP_SELS = {
+  water: ".artboard .water",
+  track_panel: ".artboard .track-panel",
+  track_col: ".artboard .track-col",
+  track_readout: ".artboard .track-readout",
+};
+</script>
+</body>
+</html>

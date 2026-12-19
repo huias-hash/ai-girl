@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 治疗 h：饱满圆珠 · 翠绿 · 圆角十字（项目自绘，2026-09-07 UI 重构） -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2=".75" y2="1">
+      <stop offset="0" stop-color="#8DF2B4"/><stop offset=".45" stop-color="#35D878"/><stop offset="1" stop-color="#149352"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="33" r="27.5" fill="url(#g)" stroke="#1B1233" stroke-width="3"/>
+  <path d="M13 46.5 A26 26 0 0 0 51 45" stroke="rgba(9,74,42,.35)" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M32 19.5 V44.5 M19.5 32 H44.5" stroke="rgba(13,84,48,.5)" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M32 19.5 V44.5 M19.5 32 H44.5" stroke="#fff" stroke-width="8.5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="21.5" cy="17" rx="6" ry="4" transform="rotate(-24 21.5 17)" fill="#fff" opacity=".85"/>
+  <circle cx="29" cy="11.5" r="2" fill="#fff" opacity=".7"/>
+</svg>

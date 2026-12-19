@@ -1,0 +1,27 @@
+# 机内（Chaquopy 3.10 / Android x86_64+arm64-v8a）可安装子集 —— 2026-12-09 P2
+# 完整目标清单与版本口径见 `backend/requirements-android.txt`（冻结目标，一字不动）。
+# 版本与桌面系统 Python310 现行锁定对齐（fastapi 0.141.1 / pydantic 2.11.4 /
+# uvicorn 0.32.0 / httpx 0.28.1）。
+#
+# 说明：
+# - pydantic-core 2.33.2 由工程 `wheels/` 本地轮子提供（--find-links），双 ABI 自编。
+# - starlette / anyio / h11 / httpcore / httpx / websockets / wsproto /
+#   python-multipart / annotated-types / typing-extensions 为纯 Python 传递依赖，由
+#   fastapi/uvicorn/httpx 自动拉取，无需在此钉版本。
+# - 以下保留裁剪，机内缺失时后端自动退化（规则见 backend/requirements-android.txt）：
+#     Pillow  —— Chaquopy 索引无 cp310 Android wheel；退化 sha 精确去重。
+#     jieba    —— 仅 sdist；退化规则分词。
+#     sqlcipher3 —— 2026-12-11 复查：PyPI（sqlcipher3 / sqlcipher3-binary）仅有
+#                  manylinux/musllinux/win/macos wheel，无 android_* 标签；Chaquopy
+#                  curated 索引（pypi-13.1）无该包（404）。无现成 Android wheel。
+#                  机内 AIGIRL_DB_ENCRYPT=0 走 stdlib sqlite3（私有目录隔离本地库）。
+#                  自编 wheel 落地后取消下行注释：文件名须为
+#                  sqlcipher3-0.6.4-cp310-cp310-android_24_<abi>.whl，
+#                  abi ∈ x86_64 / arm64_v8a，放入工程 wheels/（gradle 已 --find-links）。
+# sqlcipher3==0.6.4
+fastapi==0.141.1
+uvicorn==0.32.0
+httpx==0.28.1
+pydantic==2.11.4
+# uvicorn 基包不含 WS 后端；wsproto 为纯 Python，供 /ws 升级（h11 随传递依赖）。
+wsproto==1.2.0

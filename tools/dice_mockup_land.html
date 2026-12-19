@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  G7 骰子对决（Dice Duel）· 横屏视觉稿 v2 1440×900（仅电脑端横屏；竖屏稿与 RECTS_PORT 不动）
+  v2 重做方向：真实 3D 象牙骰贴图（paid/dice/ivory/png_256）、绒布桌质感、
+  中线拔河带可读（两端危险区 / 我方区 / 刻度 / 标记）、槽位标签与合计数字、层级清晰。
+
+  契约口径（同 v1，G7 详设 §3/§14，语义键不变）：
+  · 中线 rope ∈ [-10,+10]，+ 为你的端；net>0 → 标记向你端；+10 你赢，-10 她赢。
+  · slots_her / slots_me 各三行：攻 ATK / 防 DEF / 术 ART；red_die_* 为明牌红骰。
+  · center_band 为中线拔河带整体；hand_me 为我的手牌区（5 颗白骰）。
+  · action 内含 reroll_count 与 btn_ready，btn_ready 右缘与 action 右缘齐平；chatline 底部聊天条。
+  · 进 layout 的只有语义块矩形；中线格距 / 骰位 / 标记落点为运行时几何（band_marker 为可选辅助键）。
+  · 三态经 ?state=placing|reveal|settled 切换；提取默认落在 placing 态。
+  提取：tools/mockup_rects.js → tools/rects_to_gd.py → dice_layout.gd。
+============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>G7 骰子对决 · 横屏 1440×900 · v2</title>
+<link rel="stylesheet" href="../需求/视觉稿/游戏UI_20260923/final-v2/mockup.css">
+<style>
+/* ---------- 画板与五区几何（1440×900；token/元件沿用 mockup.css） ---------- */
+.page { width: 1440px; }
+.artboard { position: relative; width: 1440px; height: 900px; background: var(--bg); }
+.topbar { height: 48px; }
+
+/* 木沿桌 + 绒布毡面：窄木沿、织物噪点、内阴影 vignette、缝线跑道 */
+.table { position: absolute; left: 20px; top: 60px; width: 1400px; height: 780px;
+  border-radius: 22px; padding: 10px;
+  background:
+    var(--noise),
+    repeating-linear-gradient(91deg,
+      var(--wood-hi) 0 4px, var(--wood-mid) 4px 7px,
+      var(--wood-lo) 7px 9px, var(--wood-mid) 9px 13px);
+  background-blend-mode: overlay, normal;
+  box-shadow: var(--shadow-3), inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 0 var(--wood-edge); }
+.felt { position: absolute; left: 10px; top: 10px; width: 1380px; height: 760px;
+  border-radius: 16px;
+  background:
+    var(--noise),
+    radial-gradient(ellipse 80% 70% at 50% 38%,
+      color-mix(in srgb, var(--felt-inner) 62%, #000 12%) 0%,
+      color-mix(in srgb, var(--felt-mid) 58%, #000 22%) 55%,
+      color-mix(in srgb, var(--felt-outer) 55%, #000 38%) 100%);
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--felt-outer) 60%, #000),
+    inset 0 2px 12px rgba(0,0,0,.34), inset 0 0 120px var(--felt-shade),
+    0 1px 0 rgba(255,255,255,.10); }
+.felt::before { content: ""; position: absolute; inset: 12px; border-radius: 11px;
+  border: 2px dashed var(--stitch); pointer-events: none; }
+.chatline { height: 48px; }
+
+/* 桌心金字招牌（可选装饰键 hallmark） */
+.hallmark { position: absolute; left: 500px; top: 66px; width: 440px; height: 26px;
+  display: flex; align-items: center; justify-content: center; gap: 14px; pointer-events: none; }
+.hallmark h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700;
+  letter-spacing: .34em; text-indent: .34em; color: var(--gold);
+  text-shadow: 0 1px 0 rgba(0,0,0,.45), 0 2px 10px rgba(0,0,0,.30); }
+.hallmark::before, .hallmark::after { content: ""; width: 70px; height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 70%, #fff)); }
+.hallmark::after { transform: scaleX(-1); }
+
+/* ---------- 身份卡 / 火漆徽章 / 气泡 ---------- */
+.idcard_her { position: absolute; left: 44px; top: 84px; width: 280px; height: 104px; z-index: 11;
+  background: var(--surface); border: 2px solid var(--idc-her); border-left: 5px solid var(--idc-her);
+  border-radius: 14px; padding: 10px 14px 10px 10px; box-shadow: 0 3px 0 rgba(0,0,0,.22), var(--shadow-3); }
+.idcard_her .idc-top { display: flex; align-items: center; gap: 10px; }
+.idc-av { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; flex: none;
+  border: 2px solid var(--idc-her); background: var(--bg-sunken); }
+.idc-meta { display: flex; flex-direction: column; line-height: 1.35; }
+.idc-meta .name { font-size: 14px; font-weight: 800; color: var(--text); }
+.idc-meta .state { font-size: 11px; color: var(--text-2); }
+.idc-rows { margin-top: 7px; display: flex; gap: 12px; }
+.idc-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+.idc-row .num { font-family: var(--font-mono); font-weight: 800; color: var(--text);
+  font-variant-numeric: tabular-nums; }
+
+.badge_her { position: absolute; z-index: 12; left: 304px; top: 76px; width: 60px; height: 60px;
+  border-radius: 50%; background: var(--warning); border: 3px solid var(--surface);
+  outline: 1px solid rgba(0,0,0,.22);
+  box-shadow: 0 3px 0 rgba(0,0,0,.26), inset 0 0 0 2.5px rgba(255,255,255,.38);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.badge_her b { font-size: 12px; color: #fff; letter-spacing: .05em; text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.badge_her small { font-size: 7.5px; color: rgba(255,255,255,.88); letter-spacing: .14em; }
+
+.bubble_her { position: absolute; left: 44px; top: 200px; width: 280px; max-width: 280px; min-height: 56px; z-index: 11;
+  background: var(--bubble-her); border: 1px solid var(--bubble-her-border);
+  border-radius: 12px; padding: 10px 14px; font-size: 12.5px; line-height: 1.55; color: var(--text);
+  box-shadow: var(--shadow-2); }
+.bubble_her::before { content: ""; position: absolute; top: -5px; left: 24px; width: 10px; height: 10px;
+  background: inherit; border-left: 1px solid var(--bubble-her-border); border-top: 1px solid var(--bubble-her-border);
+  transform: rotate(45deg); }
+
+/* ---------- 三槽外框（攻/防/术；槽内骰位为运行时几何，不入 layout） ---------- */
+.slots { position: absolute; z-index: 11; display: flex; flex-direction: column; gap: 13px; padding: 13px;
+  background: rgba(0,0,0,.20); border: 1.5px dashed var(--stitch); border-radius: 16px;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,.30); }
+.slots_her { left: 44px; top: 284px; width: 280px; height: 220px; }
+.slots_me { left: 1116px; top: 284px; width: 280px; height: 220px; }
+.slot { position: relative; flex: 1; border-radius: 12px;
+  background: rgba(0,0,0,.30); border: 1.5px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06); }
+.slot.art { flex: .62; }
+.slot .slot-lab { position: absolute; top: 7px; left: 10px; font-size: 10px; font-weight: 700;
+  letter-spacing: .14em; color: rgba(255,255,255,.66); }
+.slot .slot-lab em { font-style: normal; opacity: .7; margin-left: 4px; }
+.slot .slot-sum { position: absolute; right: 10px; bottom: 6px; font-family: var(--font-mono);
+  font-size: 17px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55);
+  font-variant-numeric: tabular-nums; }
+.slot .slot-sum small { font-size: 9px; opacity: .7; margin-right: 4px; letter-spacing: .1em; }
+.slot .slot-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; letter-spacing: .2em; color: rgba(255,255,255,.34); }
+
+/* ---------- 骰子：真实 3D 象牙骰贴图 ---------- */
+.die { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.die img { width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(0,0,0,.42)); }
+.die.ivory img { }
+.die.cool img { filter: saturate(.32) brightness(1.08) contrast(.92) hue-rotate(18deg)
+  drop-shadow(0 5px 6px rgba(0,0,0,.42)); }
+/* 红骰：象牙骰贴图叠红漆罩染（multiply），保留 3D 体积与接触阴影 */
+.die.red img { filter: saturate(.35) brightness(.92) drop-shadow(0 5px 6px rgba(0,0,0,.42)); }
+.die.red .tint { position: absolute; inset: 6% 4%; border-radius: 20%; pointer-events: none;
+  background: linear-gradient(155deg, rgba(206,78,66,.82) 0%, rgba(158,38,32,.86) 100%);
+  mix-blend-mode: multiply; }
+.red_die_her { position: absolute; left: 52px; top: 292px; width: 64px; height: 64px; z-index: 11; }
+.red_die_me { position: absolute; left: 1124px; top: 292px; width: 64px; height: 64px; z-index: 11; }
+.slot .die { position: absolute; right: 14px; top: 50%; width: 48px; height: 48px;
+  transform: translateY(-50%); }
+
+/* ---------- 手牌区（5 颗白骰；横排居中） ---------- */
+.hand_me { position: absolute; z-index: 11; left: 1116px; top: 528px; width: 280px; height: 120px;
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px 8px;
+  padding-top: 22px;
+  background: rgba(0,0,0,.20); border: 1.5px dashed var(--stitch); border-radius: 16px;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,.30); }
+.hand_me .hand-lab { position: absolute; top: 8px; left: 12px; font-size: 10px; font-weight: 700;
+  letter-spacing: .16em; color: rgba(255,255,255,.55); }
+.hand_me .die { width: 44px; height: 44px; }
+
+/* ---------- 中线拔河带（21 格 + 刻度 + 两端危险区 + 金色标记） ---------- */
+.center_band { position: absolute; z-index: 11; left: 610px; top: 92px; width: 220px; height: 668px;
+  background: rgba(0,0,0,.24); border: 1px solid var(--stitch); border-radius: 18px;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,.36), 0 1px 0 rgba(255,255,255,.08); }
+.center_band .badges { position: absolute; left: 16px; right: 16px; top: 14px;
+  display: flex; flex-direction: row; gap: 10px; justify-content: center; align-items: center; }
+.center_band .badges .pill { height: 26px; }
+.band-ends { position: absolute; left: 0; right: 0; top: 62px; bottom: 14px; }
+.end-tag { position: absolute; left: 12px; right: 12px; display: flex; align-items: center;
+  justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.end-tag.top { top: 0; color: #F2B4AE; }
+.end-tag.bottom { bottom: 0; color: #A9C6F2; }
+.end-tag .num { font-family: var(--font-mono); opacity: .85; }
+.rope { position: absolute; left: 82px; top: 26px; width: 56px; height: calc(100% - 52px);
+  display: flex; flex-direction: column; border-radius: 9px; overflow: hidden;
+  background: rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.rope .cell { flex: 1; border-bottom: 1px solid rgba(255,255,255,.14); }
+.rope .cell.her-end { background: rgba(198, 52, 62, .22); }
+.rope .cell.me-end { background: rgba(58, 110, 196, .24); }
+.rope .cell.zero { background: rgba(255,255,255,.10); border-bottom-color: rgba(255,255,255,.34); }
+.scale { position: absolute; left: 18px; top: 26px; height: calc(100% - 52px);
+  display: flex; flex-direction: column; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,.62); }
+.scale i { font-style: normal; }
+.band_marker { position: absolute; left: 76px; width: 68px; height: 30px; z-index: 6;
+  background: linear-gradient(90deg, var(--gold), var(--gold-deep)); border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.45);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 60%, transparent), 0 3px 6px rgba(0,0,0,.35); }
+.band_marker::before { content: "◀"; position: absolute; left: -13px; top: 7px; font-size: 11px; color: var(--gold-ink, #3A2A10); }
+.band_marker::after { content: "▶"; position: absolute; right: -13px; top: 7px; font-size: 11px; color: var(--gold-ink, #3A2A10); }
+
+/* ---------- 操作区（拨骰×3 计数 + 就绪按钮，右缘齐平） ---------- */
+.action { position: absolute; z-index: 11; left: 30px; top: 756px; width: 1380px; height: 66px;
+  display: flex; align-items: center; gap: 16px; padding: 0 16px;
+  background: rgba(0,0,0,.22); border: 1.5px solid var(--stitch); border-radius: 16px;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,.28); }
+.reroll_count { flex: 1; height: 44px; border-radius: 12px; background: var(--surface);
+  border: 1.5px solid var(--border-strong); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.reroll_count .lab { font-size: 12px; color: var(--text-2); }
+.reroll_count .lab b { color: var(--text); font-family: var(--font-mono); }
+.reroll_count .dots { display: flex; gap: 7px; }
+.reroll_count .dots i { width: 16px; height: 16px; border-radius: 50%;
+  background: var(--seg-empty); border: 1px solid rgba(0,0,0,.2); }
+.reroll_count .dots i.on { background: var(--gold);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--gold) 60%, transparent); }
+.btn_ready { flex: none; width: 400px; height: 46px; font-size: 16px; letter-spacing: .14em; }
+
+/* ---------- 三态显隐 ---------- */
+.st-placing .her-hidden { display: none; }
+.st-placing .slot .slot-hint.visable { display: flex; }
+.slot .slot-hint.visable { display: none; }
+.st-reveal .only-placing, .st-settled .only-placing { display: none; }
+.st-settled .action { opacity: .35; }
+
+/* 结算遮罩（mockup 演示层，不入 layout） */
+.settle-mask { position: absolute; inset: 48px 20px 48px; z-index: 20; display: none;
+  align-items: center; justify-content: center; background: rgba(10, 16, 12, .55); }
+.st-settled .settle-mask { display: flex; }
+.settle-card { width: 420px; border-radius: 20px; padding: 26px 28px; text-align: center;
+  background: var(--surface); border: 1.5px solid var(--border-strong);
+  box-shadow: 0 10px 34px rgba(0,0,0,.45), var(--shadow-3); }
+.settle-card h3 { font-family: var(--font-display); font-size: 26px; letter-spacing: .12em; color: var(--text); }
+.settle-card .net { margin-top: 8px; font-size: 13px; color: var(--text-2); font-family: var(--font-mono); }
+.settle-card .net b { color: var(--danger); }
+.settle-card .row { margin-top: 20px; display: flex; gap: 12px; justify-content: center; }
+.settle-card .btn.plank { background: transparent; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="cap"><b>G7 骰子对决 · 横屏 1440×900 · v2 —— 拔河式摆骰回合</b>
+    <span>竖绳 21 格（上=她端 -10 ↔ 中 0 ↔ 下=你端 +10）· 红骰=行动点 · 白骰摆攻/防/术三槽 · 拨骰 ×3</span></div>
+
+  <div class="artboard" id="artboard">
+    <div class="topbar">
+      <span class="dot"></span>
+      <span class="ttl">骰子对决</span>
+      <span class="sp"></span>
+      <span class="coinpill">💰 1,240</span>
+      <span class="sp"></span>
+      <button class="icon-btn txt" title="规则解释">📖 规则</button>
+      <button class="icon-btn txt" title="本局对话记录">💬 记录</button>
+      <button class="icon-btn" title="音效开关">🔊</button>
+      <button class="icon-btn txt" title="回到大厅">离桌</button>
+    </div>
+
+    <div class="table"><div class="felt"></div></div>
+
+    <div class="hallmark"><h2>骰 子 对 决</h2></div>
+
+    <!-- 左：她的区 -->
+    <div class="idcard idcard_her">
+      <div class="idc-top">
+        <span class="idc-av"><svg class="av-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="32" fill="#F7E8DF"/><path d="M10 38 Q8 10 32 10 Q56 10 54 38 Q52 24 43 22 Q39 28 32 27 Q25 28 21 22 Q12 24 10 38Z" fill="#B5654F"/><circle cx="24" cy="38" r="2.6" fill="#4A3A33"/><circle cx="40" cy="38" r="2.6" fill="#4A3A33"/><path d="M27 46 Q32 50 37 46" stroke="#4A3A33" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="idc-meta"><span class="name">可栗</span><span class="state">行动点 4 · 拨骰剩 2</span></span>
+      </div>
+      <div class="idc-rows her-hidden">
+        <span class="idc-row">攻 <span class="num">9</span></span>
+        <span class="idc-row">防 <span class="num">3</span></span>
+        <span class="idc-row">术 <span class="num">2</span></span>
+      </div>
+    </div>
+    <span class="badge_her"><b>已就绪</b><small>READY</small></span>
+    <div class="bubble bubble_her">先把攻和防摆好，术槽留给关键骰～</div>
+
+    <div class="slots slots_her">
+      <div class="slot atk">
+        <span class="slot-lab">攻<em>ATK</em></span>
+        <span class="slot-hint visable">暗 牌</span>
+        <span class="die cool her-hidden" data-face="5"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_5.png" alt=""></span>
+        <span class="slot-sum her-hidden"><small>合计</small>9</span>
+      </div>
+      <div class="slot def">
+        <span class="slot-lab">防<em>DEF</em></span>
+        <span class="slot-hint visable">暗 牌</span>
+        <span class="die cool her-hidden" data-face="3"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_3.png" alt=""></span>
+        <span class="slot-sum her-hidden"><small>合计</small>3</span>
+      </div>
+      <div class="slot art">
+        <span class="slot-lab">术<em>ART</em></span>
+        <span class="slot-hint visable">暗 牌</span>
+        <span class="die cool her-hidden" data-face="2"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_2.png" alt=""></span>
+        <span class="slot-sum her-hidden"><small>合计</small>2</span>
+      </div>
+    </div>
+    <span class="die red red_die_her"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_1.png" alt=""><i class="tint"></i></span>
+
+    <!-- 中央：中线拔河带（竖绳 21 格 + 刻度 + 两端危险区 + 金色标记） -->
+    <div class="center_band">
+      <div class="badges">
+        <span class="pill mono on-felt">回合 6</span>
+        <span class="pill mono on-felt">倍率 ×1</span>
+      </div>
+      <div class="band-ends">
+        <span class="end-tag top"><span>她端 · 危险区</span><span class="num">-10</span></span>
+        <span class="end-tag bottom"><span>你端 · 我方区</span><span class="num">+10</span></span>
+        <div class="scale"><i>-10</i><i>0</i><i>+10</i></div>
+        <div class="rope" id="rope-land">
+          <i class="cell her-end"></i><i class="cell her-end"></i><i class="cell her-end"></i><i class="cell her-end"></i><i class="cell her-end"></i>
+          <i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i>
+          <i class="cell zero"></i>
+          <i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i>
+          <i class="cell me-end"></i><i class="cell me-end"></i><i class="cell me-end"></i><i class="cell me-end"></i><i class="cell me-end"></i>
+        </div>
+        <span class="band_marker" id="band-marker"></span>
+      </div>
+    </div>
+
+    <!-- 右：你的区 -->
+    <div class="slots slots_me">
+      <div class="slot atk">
+        <span class="slot-lab">攻<em>ATK</em></span>
+        <span class="die ivory" data-face="6"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_6.png" alt=""></span>
+        <span class="slot-sum"><small>合计</small>11</span>
+      </div>
+      <div class="slot def">
+        <span class="slot-lab">防<em>DEF</em></span>
+        <span class="die ivory" data-face="2"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_2.png" alt=""></span>
+        <span class="slot-sum"><small>合计</small>2</span>
+      </div>
+      <div class="slot art">
+        <span class="slot-lab">术<em>ART</em></span>
+        <span class="slot-hint visable">待 摆 骰</span>
+      </div>
+    </div>
+    <span class="die red red_die_me"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_4.png" alt=""><i class="tint"></i></span>
+
+    <div class="hand_me">
+      <span class="hand-lab">手牌 · 5 颗</span>
+      <span class="die ivory" data-face="4"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_4.png" alt=""></span>
+      <span class="die ivory" data-face="1"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_1.png" alt=""></span>
+      <span class="die ivory" data-face="3"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_3.png" alt=""></span>
+      <span class="die ivory" data-face="5"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_5.png" alt=""></span>
+      <span class="die ivory" data-face="2"><img src="../godot-shell-src/assets/dice/paid/dice/ivory/png_256/d6pip_2.png" alt=""></span>
+    </div>
+
+    <!-- 操作区：拨骰 ×3 计数 + 就绪 -->
+    <div class="action">
+      <div class="reroll_count">
+        <span class="lab">拨骰 · 剩 <b>2</b>/3</span>
+        <span class="dots"><i class="on"></i><i class="on"></i><i></i></span>
+      </div>
+      <button class="btn pad btn_ready">就 绪</button>
+    </div>
+
+    <div class="chatline">
+      <div class="input">随时和她说句话…</div>
+      <button class="send" title="发送">➤</button>
+    </div>
+
+    <!-- 结算演示层（不入 layout） -->
+    <div class="settle-mask">
+      <div class="settle-card">
+        <h3>你输了…</h3>
+        <div class="net">回合 3 · 中线 <b>-10</b> · 她险胜半子</div>
+        <div class="row">
+          <button class="btn pad sm">再来一局</button>
+          <button class="btn plank sm">回大厅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes">
+    <i>横屏分区（左右分栏）</i>：左她的区（头像·ID卡·气泡·三槽·她红骰）/ 中央中线带（竖绳 21 格 + 刻度 +
+    两端危险区 + 金色标记 + 回合/倍率角标）/ 右你的区（你红骰·三槽·5 白骰手牌）；底部操作区（拨骰×3·就绪）+ 聊天条。
+    她槽区=冷调降饱和骰，我槽区=暖象牙骰；真实 3D 象牙骰贴图带接触阴影。中线格距/骰位/标记落点为运行时几何，不入 layout。
+  </div>
+</div>
+
+<div class="themebar">
+  <span class="lab">主题</span>
+  <button data-t="light">浅色</button><button data-t="dark">深色</button><button data-t="dusk">黄昏</button>
+  <span class="lab">主色</span>
+  <button data-p="peach">蜜桃</button><button data-p="chestnut">栗色</button>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var artboard = document.getElementById('artboard');
+
+  /* ---- 三态：placing（布阵中，默认）/ reveal（翻开）/ settled（结算） ---- */
+  var state = new URLSearchParams(location.search).get('state') || 'placing';
+  artboard.classList.add('st-' + state);
+
+  /* 标记落点：net ∈ [-10,10] → 沿绳位置；placing=-1，reveal=+3，settled=-10 */
+  var NET = { placing: -1, reveal: 3, settled: -10 };
+  var net = NET[state] != null ? NET[state] : -1;
+  var marker = document.getElementById('band-marker');
+  var rope = document.getElementById('rope-land');
+  function placeMarker() {
+    if (!marker || !rope) return;
+    var rr = rope.getBoundingClientRect();
+    var mr = marker.getBoundingClientRect();
+    var frac = (net + 10) / 20;              // -10 → 0（顶·她端），+10 → 1（底·你端）
+    var y = rr.top - marker.parentElement.getBoundingClientRect().top +
+            frac * (rr.height - mr.height);
+    marker.style.top = y + 'px';
+  }
+
+  /* reveal 态：补全她方点数 / 替换手牌为剩余骰 / 改文案 */
+  if (state === 'reveal') {
+    artboard.classList.remove('her-hidden');
+    var bubble = document.querySelector('.bubble_her');
+    if (bubble) bubble.textContent = '翻开了！这回合的净差你自己看清楚。';
+    var hand = document.querySelector('.hand_me');
+    if (hand) {
+      hand.querySelectorAll('.die').forEach(function (d, i) { if (i >= 3) d.remove(); });
+      var lab = hand.querySelector('.hand-lab'); if (lab) lab.textContent = '手牌 · 3 颗';
+    }
+    var rr = document.querySelector('.reroll_count .lab');
+    if (rr) rr.innerHTML = '拨骰 · 剩 <b>1</b>/3';
+    var dots = document.querySelectorAll('.reroll_count .dots i');
+    if (dots.length === 3) { dots[2].classList.add('on'); }
+    var ready = document.querySelector('.btn_ready');
+    if (ready) { ready.textContent = '等待她…'; ready.classList.add('disabled'); }
+    var pills = document.querySelectorAll('.center_band .pill');
+    if (pills[0]) pills[0].textContent = '回合 6';
+  }
+  if (state === 'settled') {
+    artboard.classList.remove('her-hidden');
+    var bsb = document.querySelector('.bubble_her');
+    if (bsb) bsb.textContent = '这回合算你输啦，休息一下再来一局？';
+  }
+
+  function refresh() {
+    var t = root.getAttribute('data-theme') || 'light';
+    var p = root.getAttribute('data-primary') || 'peach';
+    document.querySelectorAll('.themebar button').forEach(function (b) {
+      b.classList.toggle('cur', b.dataset.t ? b.dataset.t === t : b.dataset.p === p);
+    });
+  }
+  function apply(t, p) {
+    if (t) { if (t === 'light') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); }
+    if (p) { if (p === 'peach') root.removeAttribute('data-primary'); else root.setAttribute('data-primary', p); }
+    refresh();
+  }
+  var q = new URLSearchParams(location.search);
+  if (q.get('theme') || q.get('primary')) apply(q.get('theme'), q.get('primary')); else refresh();
+  addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.mockupTheme || d.mockupPrimary) apply(d.mockupTheme, d.mockupPrimary);
+  });
+  document.querySelectorAll('.themebar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.t) apply(b.dataset.t, null); else apply(null, b.dataset.p);
+    });
+  });
+
+  window.addEventListener('load', placeMarker);
+  window.addEventListener('resize', placeMarker);
+
+  window.MOCKUP_SELS = {
+    /* ---- 16 个既有契约键（不得改名/删键） ---- */
+    topbar: ".artboard .topbar",
+    table: ".artboard .table",
+    felt: ".artboard .felt",
+    idcard_her: ".artboard .idcard_her",
+    badge_her: ".artboard .badge_her",
+    bubble_her: ".artboard .bubble_her",
+    slots_her: ".artboard .slots_her",
+    red_die_her: ".artboard .red_die_her",
+    center_band: ".artboard .center_band",
+    slots_me: ".artboard .slots_me",
+    red_die_me: ".artboard .red_die_me",
+    hand_me: ".artboard .hand_me",
+    action: ".artboard .action",
+    reroll_count: ".artboard .reroll_count",
+    btn_ready: ".artboard .btn_ready",
+    chatline: ".artboard .chatline",
+    /* ---- 可选新增键（渲染器缺键时兜底，不参与既有契约） ---- */
+    hallmark: ".artboard .hallmark",
+    band_marker: ".artboard .band_marker"
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- P4：主动消息系统通知（Android 13+ 运行时申请；低版本安装即授） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="可栗"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- 主 Activity：聊天/设置 WebView。锁竖屏；configChanges 自由旋转不重建 WebView。
+             singleTop：通知点击回跳时复用已在栈顶的主 Activity（onNewIntent 带消息 id）。 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 游戏 Activity：Godot AAR 全屏覆盖。手机工程只做竖屏（大厅 + 骰子桌），锁 sensorPortrait。
+             singleTop：连点「确认开局」重复拉起时复用实例，不叠第二个 Godot 实例；
+             GameSplashTheme：windowBackground 品牌浅底，遮罩 Godot 首帧前的机器人帧。 -->
+        <activity
+            android:name=".GameActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorPortrait"
+            android:theme="@style/GameSplashTheme"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" />
+
+    </application>
+</manifest>

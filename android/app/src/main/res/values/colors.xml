@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#F5F5F7</color>
+    <color name="brand_bg">#F5F5F7</color>
+    <!-- 引擎原生 splash 背景：与项目浅底一致，覆盖 AAR 默认深底（同名资源合并时 app 胜出）。 -->
+    <color name="splash_background">#F5F5F7</color>
+</resources>

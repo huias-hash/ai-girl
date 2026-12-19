@@ -1,0 +1,121 @@
+/* ============================================================
+   基础重置 / 滚动条 / 焦点 / 工具类（HIG 改版 P0-1）
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--label);
+  background: var(--bg-window);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  /* 文本可选（§6.6/§9）：正文/列表/设置说明可复制，仅按钮/标签/图标不可选 */
+  user-select: none;
+}
+.bubble, .content-inner, .drawer-item-text, .lp-content, .md-table,
+.selectable, input, textarea, [contenteditable="true"] { user-select: text; }
+
+/* §3.1 窗口材质：主进程回报 Mica/亚克力时才让 body 透明，材质从工具栏与侧栏透出；
+   浏览器预览（mock-api 桩）不触发，保持纯色底。失败回落由主进程 backgroundColor 兜底。 */
+html[data-material="mica"] body { background: transparent; }
+/* §3.1 Win 覆盖式标题栏：右上角 138px 归系统按钮，工具栏右侧让位 */
+html[data-platform="win32"] #header-right { padding-right: var(--win-controls-w, 138px); }
+
+h1, h2, h3, h4, p { margin: 0; }
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--label);
+}
+
+a { color: var(--primary-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+::selection { background: var(--primary-soft); color: var(--primary-text); }
+
+/* 滚动条：overlay 观感（不占位挤压内容） */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--fill-2);
+  border-radius: var(--r-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--fill-1); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* 焦点环（§6.1/§9）：3px 主色 40% 等值环；outline:none 只在有等价环时使用 */
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+:focus:not(:focus-visible) { outline: none; }
+
+/* 高对比（§9）：跟随系统 forced-colors */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid CanvasText; }
+}
+
+/* 工具类 */
+.hidden { display: none !important; }
+/* 图标兜底（2026-12-07 回归修复）：SVG 无 width/height 时默认 300×150，
+   任何直接吃 <use href="#i-*"> 的 svg 一律先按 16px 落地；更具体的规则
+   （#id svg / .cls svg）与 inline style 仍可覆盖。 */
+svg:has(> use) {
+  width: var(--icon-16);
+  height: var(--icon-16);
+  flex: none;
+}
+/* 第二道兜底：不引用 sprite 的裸内联 svg（面板里的局部小图标）同样不许退回 300×150。
+   元素选择器优先级最低，任何 class/id/inline 尺寸都能覆盖它。 */
+svg:not(.icon-sprite) {
+  width: var(--icon-16);
+  height: var(--icon-16);
+  flex: none;
+}
+/* 图标（HIG §8：24 viewBox / stroke 1.5 / 展示尺寸 16px） */
+svg.ic {
+  width: var(--icon-16);
+  height: var(--icon-16);
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+.mono { font-family: var(--font-mono); font-size: .92em; }
+.muted { color: var(--label-2); }
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* 视图切换：crossfade 150ms，不做位移（§3.2） */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.fade-in { animation: fade-in 150ms var(--ease-standard); }

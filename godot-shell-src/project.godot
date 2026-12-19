@@ -1,0 +1,40 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="AI-girl 游戏壳 v0.1"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Sfx="*res://scripts/sfx.gd"
+Quality="*res://scripts/quality.gd"
+Net="*res://scripts/net.gd"
+
+[display]
+
+window/size/viewport_width=1440
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+; aspect=expand：视口随窗口宽高比展开，窄/宽窗口不留黑边，内容按画板尺寸重排。
+; 2026-12-09 批3 漂移治理：现有五桌均走 UIKit.rect/place 常量引用，无绝对坐标与锚定混用。
+window/stretch/aspect="expand"
+; HiDPI：网页导出按 devicePixelRatio 渲染（默认关=画布只有 CSS 像素，被系统缩放拉糊）
+window/dpi/allow_hidpi=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+; P0 安卓导出必需：移动纹理 ETC2/ASTC 压缩格式（仅影响移动平台纹理导入；桌面/网页运行时不采样该格式）
+textures/vram_compression/import_etc2_astc=true
+; 2026-12-13 性能降配（godot-web-perf 预算）：Web/Compatibility 上 MSAA/去带/各向异性全部关掉
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/screen_space_aa=0
+anti_aliasing/quality/use_debanding=false
+anti_aliasing/quality/use_taa=false
+textures/default_filters/anisotropic_filtering_level=0
+textures/default_filters/use_nearest_mipmap_filter=false

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 万能 w：五角棱星 · 白虹渐变 · 金色星芒（项目自绘，2026-09-07 UI 重构） -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#FFDCEF"/>
+      <stop offset=".75" stop-color="#CFE2FF"/><stop offset="1" stop-color="#D9F6E4"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4.5 L39.6 23 L59.6 24.5 L44.4 37.5 L49.1 57 L32 46.5 L14.9 57 L19.6 37.5 L4.4 24.5 L24.4 23 Z"
+    fill="url(#g)" stroke="#1B1233" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44.4 37.5 L49.1 57 L32 46.5 Z" fill="rgba(120,140,200,.28)"/>
+  <path d="M19.6 37.5 L14.9 57 L32 46.5 Z" fill="rgba(120,140,200,.16)"/>
+  <ellipse cx="27" cy="19" rx="4.6" ry="3" transform="rotate(-24 27 19)" fill="#fff" opacity=".9"/>
+  <path d="M32 26 Q33.6 31.9 39.5 33.5 Q33.6 35.1 32 41 Q30.4 35.1 24.5 33.5 Q30.4 31.9 32 26 Z" fill="#F0A21C"/>
+  <circle cx="36.5" cy="28.5" r="1.6" fill="#F0A21C"/>
+</svg>

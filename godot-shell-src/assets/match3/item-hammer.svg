@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- 道具·拆咒锤（参考稿图标，项目自绘 2026-09-07） -->
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0F5FC"/><stop offset="1" stop-color="#9FB0CC"/>
+    </linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8B04C"/><stop offset="1" stop-color="#C77E22"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(38 24 24)">
+    <rect x="7" y="8" width="27" height="14" rx="4.5" fill="url(#s)" stroke="#1B1233" stroke-width="2.5"/>
+    <rect x="29" y="11" width="7" height="8" rx="2.5" fill="#DCE6F5" stroke="#1B1233" stroke-width="2"/>
+    <rect x="17.5" y="22" width="7.5" height="19" rx="3.4" fill="url(#w)" stroke="#1B1233" stroke-width="2.5"/>
+  </g>
+</svg>

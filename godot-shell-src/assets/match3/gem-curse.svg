@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 诅咒 c：缺角碎晶 · 暗紫 · 骷髅+裂纹（项目自绘，2026-09-07 UI 重构） -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2=".75" y2="1">
+      <stop offset="0" stop-color="#C193EF"/><stop offset=".45" stop-color="#8A4FD0"/><stop offset="1" stop-color="#54288F"/>
+    </linearGradient>
+  </defs>
+  <path d="M19 8 L37 4.5 L44 11 L40.5 16.5 L53 20 L57.5 38 L39 58 L15.5 51 L7 29.5 L12.5 13.5 Z"
+    fill="url(#g)" stroke="#1B1233" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M12 42 C17 50 24 54.5 31 56.5" stroke="rgba(45,12,90,.45)" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M44 11 L41 19 L46.5 24 L43 31" stroke="#E9D8FF" stroke-width="2.4" fill="none"
+    stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+  <path d="M15.5 51 L20 44 L18 38.5" stroke="#E9D8FF" stroke-width="2" fill="none"
+    stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>
+  <g>
+    <circle cx="32" cy="34" r="9.5" fill="#F5EDFF"/>
+    <rect x="26.5" y="40.5" width="11" height="6" rx="2.6" fill="#F5EDFF"/>
+    <circle cx="28.4" cy="33" r="2.7" fill="#3A1B66"/>
+    <circle cx="35.6" cy="33" r="2.7" fill="#3A1B66"/>
+    <path d="M32 36.5 L30.2 39.5 H33.8 Z" fill="#3A1B66"/>
+    <path d="M30 42 v3.2 M34 42 v3.2" stroke="#C9B2E8" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+  <ellipse cx="18.5" cy="15" rx="5" ry="3.2" transform="rotate(-32 18.5 15)" fill="#fff" opacity=".55"/>
+</svg>

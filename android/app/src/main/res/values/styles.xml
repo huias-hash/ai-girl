@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 游戏 Activity 入口浅底：windowBackground 用品牌浅底，盖住 Godot 首帧前的原生背景，避免机器人帧。 -->
+    <style name="GameSplashTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

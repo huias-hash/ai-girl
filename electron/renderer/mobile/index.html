@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!-- 手机独立前端入口（2026-12-09 第二套）：Kotlin WebView 直接加载本页（/mobile/index.html）。
+     桌面 Electron 仍走 ../index.html，两套互不影响。data-form="phone" 在本页写死。
+     2026-12-11 微信基准重构：删除底部 tab bar，头像为抽屉入口（#nav-drawer，不复用收藏 #drawer）。 -->
+<html lang="zh-CN" data-form="phone">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- CSP（与桌面主窗同口径）：脚本只许本地；unsafe-eval 供 Alpine 声明式求值；图片/媒体放行后端 -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:*; media-src 'self' data: blob: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* ws://localhost:*; font-src 'self' data:; object-src 'none'; base-uri 'none'">
+    <title>可栗</title>
+    <link rel="stylesheet" href="../styles/tokens.css">
+    <link rel="stylesheet" href="../styles/base.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/chat.css">
+    <link rel="stylesheet" href="../styles/settings.css">
+    <link rel="stylesheet" href="mobile.css">
+    <!-- 手机入口初始化：主题/主色/字号/材质 + __isPhone 置真 + 未读角标节点 -->
+    <script src="app.js"></script>
+</head>
+<body>
+    <!-- 图标库（与桌面同源：24 viewBox / stroke 1.5 / round） -->
+    <svg class="icon-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+        <defs></defs>
+        <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2c-4.6 0-8.3 3-8.3 6.8 0 2.1 1.1 3.9 3 5.1-.2 1-.8 2-1.7 2.7 1.6.2 3.1-.3 4.2-1.1.9.2 1.8.3 2.8.3 4.6 0 8.3-3 8.3-6.8S16.6 4.2 12 4.2Z"/></symbol>
+        <symbol id="i-game" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="6.8" width="18.8" height="10.4" rx="4"/><path d="M7.6 10.4v3.2M6 12h3.2"/><circle cx="16.4" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="18.4" cy="13.4" r=".9" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-diary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="2.8" width="16.8" height="18.4" rx="2.6"/><path d="M8 2.8v18.4M11.4 8h5.6M11.4 12h5.6"/></symbol>
+        <symbol id="i-moments" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4C7.3 17 3.4 13.7 3.4 9.7c0-2.7 2-4.7 4.5-4.7 1.5 0 2.9.8 3.9 2.1 1-1.3 2.4-2.1 3.9-2.1 2.5 0 4.5 2 4.5 4.7 0 4-3.9 7.3-8.2 10.7Z"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.4"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 7.5h9M17.4 7.5h3M3.6 16.5h3M11.4 16.5h9"/><circle cx="15" cy="7.5" r="2.2"/><circle cx="9" cy="16.5" r="2.2"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.6" cy="10.6" r="6.4"/><path d="m15.4 15.4 5 5"/></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 3.6h11.2a1 1 0 0 1 1 1v15.8l-6.6-4.5-6.6 4.5V4.6a1 1 0 0 1 1-1Z"/></symbol>
+        <symbol id="i-ellipsis" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5.4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.6" cy="12" r="1.5"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.2 6.2 17.8 17.8M17.8 6.2 6.2 17.8"/></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 5.4 8 12l6.6 6.6"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 5.4 16 12l-6.6 6.6"/></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 9.4 6.6 6.6 6.6-6.6"/></symbol>
+        <symbol id="i-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 14.6 6.6-6.6 6.6 6.6"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+        <symbol id="i-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.4" width="18" height="15.2" rx="3"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m3.6 17.6 5.4-5.2 3.6 3.6 2.8-2.8 4.8 4.6"/></symbol>
+        <symbol id="i-face" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.6 14.2c.8 1.2 2 1.9 3.4 1.9s2.6-.7 3.4-1.9"/><circle cx="9" cy="9.6" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r=".9" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.4V5.2M6 11.2 12 5.2l6 6"/></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v3.4M8.8 21.2h6.4"/></symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.4" y="6.4" width="11.2" height="11.2" rx="2.4"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 6.8h16.4M9.4 6.8V4.6h5.2v2.2M6.4 6.8l.9 13a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.9-13M10.2 10.8v6.6M13.8 10.8v6.6"/></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.2l1-4.6L16.4 4a2.1 2.1 0 0 1 3 0l.6.6a2.1 2.1 0 0 1 0 3L8.6 19.2l-4.6 1Z"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8.2" y="8.2" width="12" height="12" rx="2.6"/><path d="M15.8 8.2V5.6A2.6 2.6 0 0 0 13.2 3H5.6A2.6 2.6 0 0 0 3 5.6v7.6a2.6 2.6 0 0 0 2.6 2.6h2.6"/></symbol>
+        <symbol id="i-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 21.2 20H2.8L12 3.6Z"/><path d="M12 10v4.4M12 17.4v.1"/></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.6 2.6 5.4-5.6"/></symbol>
+        <symbol id="i-x-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.4M12 7.6v.1"/></symbol>
+        <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.6V9.4h-4.8"/></symbol>
+        <symbol id="i-speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.4h3.4l4.6-3.8v12.8L7.4 14.6H4V9.4Z"/><path d="M15.4 9.2a3.8 3.8 0 0 1 0 5.6"/></symbol>
+        <symbol id="i-speaker-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.4h3.4l4.6-3.8v12.8L7.4 14.6H4V9.4Z"/><path d="m5 5 14 14"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.4v13.2L18.4 12 8 5.4Z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6.4" y="5.2" width="3.6" height="13.6" rx="1"/><rect x="14" y="5.2" width="3.6" height="13.6" rx="1"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.4 5.6A2.6 2.6 0 0 1 7 3h12.2v15H7a2.6 2.6 0 0 0-2.6 2.6V5.6Z"/><path d="M4.4 20.6A2.6 2.6 0 0 1 7 18h12.2v3H7"/></symbol>
+        <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 1.9"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v10.2M7.4 9.4 12 14l4.6-4.6M4.6 20.4h14.8"/></symbol>
+        <symbol id="i-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.2V3.6M8 7.6 12 3.6l4 4"/><path d="M4.6 13v6.2A2.2 2.2 0 0 0 6.8 21.4h10.4a2.2 2.2 0 0 0 2.2-2.2V13"/></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 6.6A2.2 2.2 0 0 1 5.6 4.4h3.4l2.2 2.6h7.2a2.2 2.2 0 0 1 2.2 2.2v8.2a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2V6.6Z"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m12 3.6 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 10l6-.9L12 3.6Z"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 20.6C7.2 17.2 3.2 13.9 3.2 9.8c0-2.8 2.1-4.9 4.7-4.9 1.6 0 3 .8 4.1 2.2 1.1-1.4 2.5-2.2 4.1-2.2 2.6 0 4.7 2.1 4.7 4.9 0 4.1-4 7.4-8.8 10.8Z"/></symbol>
+        <symbol id="i-reply" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 6 3.6 11.6l5.8 5.6"/><path d="M3.6 11.6h9.2a7 7 0 0 1 7 7v1.4"/></symbol>
+        <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.4h14v15.2H5z"/><path d="M8.4 9h7.2M8.4 12.6h7.2M8.4 16.2h4"/></symbol>
+        <symbol id="i-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6.4a3 3 0 0 1-3 3H5.6"/><path d="m9 10.8-3.6 3.6L9 18"/></symbol>
+    </svg>
+
+    <div id="app">
+        <div id="main-col">
+            <div id="view-chat" class="view active" role="tabpanel" aria-label="聊天">
+            <header id="header">
+                <div id="header-left">
+                    <button id="btn-back" class="icon-btn hidden" aria-label="返回" title="返回">
+                        <svg aria-hidden="true"><use href="#i-chevron-left"/></svg>
+                    </button>
+                    <div id="hero-avatar" role="button" tabindex="0" aria-label="打开菜单" title="菜单">栗
+                        <span id="status-dot" class="dot disconnected" role="img" aria-label="连接状态：未连接"></span>
+                    </div>
+                    <div id="header-titles">
+                        <div id="character-name">可栗</div>
+                        <div id="her-signature" role="button" tabindex="0" aria-label="查看她的说说" title="个性签名（点击看她的说说）"></div>
+                        <div id="token-info" hidden>今日: 0</div>
+                    </div>
+                </div>
+                <div id="header-right">
+                    <div id="search-field" class="toolbar-search hidden">
+                        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                        <input type="text" id="search-input" placeholder="搜索聊天记录…" aria-label="搜索聊天记录">
+                    </div>
+                    <button id="btn-bookmarks" class="icon-btn" aria-label="收藏（Ctrl+B）" title="收藏（Ctrl+B）">
+                        <svg aria-hidden="true"><use href="#i-bookmark"/></svg>
+                    </button>
+                    <button id="btn-search" class="icon-btn" aria-label="搜索聊天记录（Ctrl+F）" title="搜索（Ctrl+F）">
+                        <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    </button>
+                    <button id="btn-more" class="icon-btn" aria-label="更多" aria-haspopup="menu" aria-expanded="false" title="更多">
+                        <svg aria-hidden="true"><use href="#i-ellipsis"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div id="search-bar" class="hidden" role="search">
+                <span id="search-count" aria-live="polite">0 条结果</span>
+                <span class="search-spacer"></span>
+                <button id="btn-search-prev" class="icon-btn" aria-label="上一条" title="上一条">
+                    <svg aria-hidden="true"><use href="#i-chevron-up"/></svg>
+                </button>
+                <button id="btn-search-next" class="icon-btn" aria-label="下一条" title="下一条">
+                    <svg aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                </button>
+                <button id="btn-search-close" class="icon-btn" aria-label="关闭搜索" title="关闭">
+                    <svg aria-hidden="true"><use href="#i-x"/></svg>
+                </button>
+            </div>
+
+            <div id="banner" class="banner hidden" role="status">
+                <span id="banner-msg"></span>
+                <button id="btn-retry" class="hidden">重试</button>
+                <button id="btn-banner-settings" class="hidden">设置</button>
+            </div>
+
+            <div id="chat-container">
+                <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions text">
+                    <div class="welcome">
+                        <div class="welcome-orb"><svg aria-hidden="true" style="width:22px;height:22px"><use href="#i-heart"/></svg></div>
+                        <div class="welcome-text" id="welcome-text">嗨！你终于来啦~我等你好久了呢！</div>
+                        <div class="welcome-sub">在下方输入消息，和我聊聊天吧</div>
+                    </div>
+                </div>
+                <div id="history-loading" class="history-loading hidden">加载中…</div>
+            </div>
+
+            <div id="typing-bar" class="typing-bar" hidden>
+                <div class="bubble typing-bubble">
+                    <span class="typing-dots" aria-label="她正在输入"><span></span><span></span><span></span></span>
+                </div>
+            </div>
+
+            <div id="input-area">
+                <div id="attach-preview" class="hidden"></div>
+                <div class="input-row">
+                    <button id="btn-plus" class="icon-btn round" aria-label="更多输入方式" aria-haspopup="menu" aria-expanded="false" title="更多">
+                        <svg aria-hidden="true"><use href="#i-plus"/></svg>
+                    </button>
+                    <textarea id="input" placeholder="说点什么，也可以贴图…" rows="1" aria-label="消息输入框"></textarea>
+                    <button id="btn-voice-reply" type="button" class="voice-reply-toggle" aria-pressed="false"
+                            title="开启后她的回复会生成语音消息（点了才播）">
+                        <svg aria-hidden="true"><use href="#i-speaker"/></svg><span>语音回复</span>
+                    </button>
+                    <button id="btn-stop" class="hidden icon-btn round" aria-label="停止生成" title="停止生成">
+                        <svg aria-hidden="true"><use href="#i-stop"/></svg>
+                    </button>
+                    <button id="btn-send" aria-label="发送" title="发送（Enter）">
+                        <svg aria-hidden="true"><use href="#i-arrow-up"/></svg>
+                    </button>
+                </div>
+                <div id="record-bar" class="hidden" role="status" aria-live="polite">
+                    <span id="record-dot" class="record-dot" aria-hidden="true"></span>
+                    <span id="record-time" class="record-time">0:00 / 0:60</span>
+                    <span id="record-hint" class="record-hint">点击麦克风结束并发送</span>
+                </div>
+                <div id="attach-menu" class="menu-pop hidden" role="menu" aria-label="更多输入方式">
+                    <button id="btn-attach" type="button" role="menuitem">
+                        <svg aria-hidden="true"><use href="#i-photo"/></svg><span>图片</span>
+                    </button>
+                    <button id="btn-sticker" type="button" role="menuitem">
+                        <svg aria-hidden="true"><use href="#i-face"/></svg><span>表情包</span>
+                    </button>
+                    <button id="btn-voice" type="button" role="menuitem" hidden>
+                        <svg aria-hidden="true"><use href="#i-mic"/></svg><span>语音</span>
+                    </button>
+                    <button id="btn-audio-lib" type="button" role="menuitem">
+                        <svg aria-hidden="true"><use href="#i-speaker"/></svg><span>音频库</span>
+                    </button>
+                    <button id="btn-game" type="button" role="menuitem">
+                        <svg aria-hidden="true"><use href="#i-game"/></svg><span>邀她玩一局</span>
+                    </button>
+                </div>
+                <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+            </div>
+            </div><!-- /view-chat -->
+
+            <div id="drawer-mask" class="hidden"></div>
+            <aside id="drawer" class="hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+                <div class="drawer-head">
+                    <span class="drawer-title" id="drawer-title">收藏</span>
+                    <button id="btn-drawer-close" class="icon-btn" aria-label="关闭收藏" title="关闭">
+                        <svg aria-hidden="true"><use href="#i-x"/></svg>
+                    </button>
+                </div>
+                <div class="drawer-filter">
+                    <div id="drawer-seg" class="segmented" role="radiogroup" aria-label="收藏来源筛选">
+                        <button data-source="all" role="radio" aria-checked="true" class="active">全部</button>
+                        <button data-source="user" role="radio" aria-checked="false">我的</button>
+                        <button data-source="ai" role="radio" aria-checked="false">她的</button>
+                    </div>
+                    <input type="text" id="drawer-search" class="input" placeholder="在收藏中搜索…" aria-label="在收藏中搜索">
+                </div>
+                <div id="drawer-list" role="list"></div>
+            </aside>
+
+            <div id="ctx-menu" class="hidden" role="menu" aria-label="消息操作"></div>
+            <div id="more-menu" class="menu-pop hidden" role="menu" aria-label="更多"></div>
+            <div id="sticker-pop" class="hidden" role="dialog" aria-label="表情包"></div>
+            <div id="audio-pop" class="hidden" role="dialog" aria-label="音频库">
+                <div id="audio-list" role="list"></div>
+            </div>
+
+            <div id="view-settings" class="view" data-stage="list" role="tabpanel" aria-label="设置">
+                <header id="settings-header" class="toolbar">
+                    <button id="btn-settings-back" class="icon-btn" aria-label="返回聊天" title="返回">
+                        <svg aria-hidden="true"><use href="#i-chevron-left"/></svg>
+                    </button>
+                    <nav class="crumb" aria-label="当前所在位置">
+                        <button class="crumb-root" id="crumb-root">设置</button>
+                        <svg class="crumb-sep" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                        <span id="settings-crumb" class="crumb-cur" aria-current="page">预设</span>
+                    </nav>
+                    <div class="toolbar-spacer"></div>
+                    <div id="settings-actions" class="toolbar-actions"></div>
+                </header>
+                <div class="settings-shell">
+                    <nav class="nav" aria-label="设置导航">
+                        <div class="nav-search">
+                            <input id="nav-search" class="input" type="text" placeholder="搜索设置…" aria-label="搜索设置项">
+                        </div>
+                        <div id="nav-list" class="nav-list"></div>
+                    </nav>
+                    <main id="content" class="content">
+                        <div id="content-inner" class="content-inner"></div>
+                    </main>
+                </div>
+            </div><!-- /view-settings -->
+        </div>
+
+        <!-- 主导航抽屉（Telegram 式，点头像滑出；与收藏 #drawer 互斥，同时只开一个） -->
+        <div id="nav-drawer-mask" class="hidden"></div>
+        <aside id="nav-drawer" class="hidden" role="dialog" aria-modal="true" aria-labelledby="nav-drawer-title">
+            <div class="nav-drawer-head">
+                <div id="nav-drawer-avatar" class="nav-drawer-avatar">栗</div>
+                <div class="nav-drawer-id">
+                    <div id="nav-drawer-name">可栗</div>
+                </div>
+                <div id="rel-chip" class="rel-chip" hidden>
+                    <span class="rel-lv"></span>
+                    <span class="rel-bar"><i></i></span>
+                </div>
+            </div>
+            <nav class="nav-drawer-group" aria-label="主导航">
+                <button class="nav-drawer-item" data-route="game" type="button">
+                    <svg aria-hidden="true"><use href="#i-game"/></svg><span>游戏</span>
+                </button>
+                <button class="nav-drawer-item" data-route="diary" type="button">
+                    <svg aria-hidden="true"><use href="#i-diary"/></svg><span>日记</span>
+                </button>
+                <button class="nav-drawer-item" data-route="moments" type="button">
+                    <svg aria-hidden="true"><use href="#i-moments"/></svg><span>说说</span>
+                </button>
+            </nav>
+            <nav class="nav-drawer-group" aria-label="更多">
+                <button class="nav-drawer-item" data-route="bookmarks" type="button">
+                    <svg aria-hidden="true"><use href="#i-bookmark"/></svg><span>收藏</span>
+                </button>
+                <button class="nav-drawer-item" data-route="settings" type="button">
+                    <svg aria-hidden="true"><use href="#i-gear"/></svg><span>设置</span>
+                </button>
+                <button class="nav-drawer-item" data-route="about" type="button">
+                    <svg aria-hidden="true"><use href="#i-info"/></svg><span>关于</span>
+                </button>
+            </nav>
+            <div id="nav-drawer-version" class="nav-drawer-version"></div>
+        </aside>
+    </div>
+
+    <div id="toast-root" role="status" aria-live="polite"></div>
+
+    <script src="../protocol.js"></script>
+    <script src="../lib/third-state.js"></script>
+    <script src="../mock-api.js"></script>
+    <script src="../vendor/marked.umd.js"></script>
+    <script src="../vendor/purify.min.js"></script>
+    <script defer src="../vendor/alpine.min.js"></script>
+    <script src="../lib/config.js"></script>
+    <script src="../lib/util.js"></script>
+    <script src="../panels/registry.js"></script>
+    <!-- 手机端「连接与服务」设置页（桌面不加载，见 mobile/connect.js；须在 settings.js renderNav 前注册） -->
+    <script src="connect.js"></script>
+    <script src="../panels/preset.js"></script>
+    <script src="../panels/model.js"></script>
+    <script src="../panels/lastprompt.js"></script>
+    <script src="../panels/persona.js"></script>
+<script src="../panels/prompt.js"></script>
+    <script src="../panels/diary.js"></script>
+    <script src="../panels/moments.js"></script>
+    <script src="../panels/worldbook.js"></script>
+    <script src="../panels/appearance.js"></script>
+    <script src="../panels/token.js"></script>
+    <script src="../panels/memory.js"></script>
+    <script src="../panels/game.js"></script>
+    <script src="../panels/proactive.js"></script>
+    <script src="../panels/tts.js"></script>
+  <script src="../panels/asr.js"></script>
+    <script src="../panels/search.js"></script>
+    <script src="../panels/data.js"></script>
+    <script src="../panels/system.js"></script>
+    <script src="../panels/advanced.js"></script>
+    <script src="../panels/about.js"></script>
+    <script src="../panels/shop.js"></script>
+<!-- 设置信息架构（批B）：三个分组 / hub tab / 旧 id 别名；须在所有面板之后、settings.js 之前 -->
+<script src="../panels/hubs.js"></script>
+    <script src="../settings.js"></script>
+    <script src="../bookmarks/drawer.js"></script>
+    <script src="../chat.js"></script>
+    <!-- 手机专属行为：头像抽屉 / 路由 / 长按菜单追加 / 返回栈 / 时间戳间隔 / 未读角标（引擎脚本之后装配） -->
+    <script src="phone.js"></script>
+</body>
+</html>
+

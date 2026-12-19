@@ -1,0 +1,21 @@
+# 安卓（Chaquopy 17.2 / Python 3.10）裁剪依赖清单 —— 2026-12-09 P2
+# 与桌面 requirements.txt 分开维护：桌面版本/锁定一字不动；本文件只描述安卓处置。
+# 纯 Python 传递依赖（starlette / anyio / h11 / httpcore / websockets / wsproto /
+# python-multipart / opentelemetry-api / annotated-doc / typing-inspection）由
+# fastapi/uvicorn/httpx 自动拉取，无需在此钉版本。
+
+fastapi>=0.141
+# 去 [standard]：uvloop / httptools / watchfiles 无 Android wheel，纯 Python uvicorn
+uvicorn>=0.29
+httpx>=0.27
+Pillow>=10            # 表情三重去重视觉指纹（dHash/pHash；缺失时退化 sha 精确）
+jieba>=0.42           # 记忆关键词分词（缺失时代码自动回退规则分词）
+
+# ---- 原生扩展：无 Android wheel，走工程 wheels/ 本地轮子（gradle --find-links wheels）----
+# sqlcipher3==0.6.4  （2026-12-11 复查 PyPI/Chaquopy 均无 android wheel；NDK 自编未完成，
+#                      现状机内 AIGIRL_DB_ENCRYPT=0 走 stdlib sqlite3。详见 android/wheels/README.md）
+# pydantic-core       （maturin + NDK 自编，定案 §1.1；版本随 FastAPI 现行 pydantic 2.9+）
+
+# ---- 一期裁剪（不进安卓包）----
+# ddgs>=9.16  （本体纯 Python，但依赖 primp Rust 扩展，无 Android wheel；
+#               裁剪模式下该源按 search.cut_mode / AIGIRL_SEARCH_CUT 跳过，纯 HTML/HTTPS 源保留）

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>mobile lobby mockup — 竖屏 720×1280 六卡纵列</title>
+<style>
+  /* 手机工程竖屏大厅视觉稿。几何是唯一提取对象；配色仅示意（主题由 ThemeTokens 承担）。
+     box-sizing: border-box，getBoundingClientRect 即外框矩形。 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #11100f; font-family: "Microsoft YaHei", sans-serif; }
+  .artboard { position: relative; width: 720px; height: 1280px; background: #f5f5f7; overflow: hidden; }
+  .blk { position: absolute; border: 1px solid rgba(0,0,0,.10); border-radius: 14px; }
+  .topbar  { left: 0; top: 0; width: 720px; height: 64px; background: #ffffff; }
+  .greeting{ left: 24px; top: 84px; width: 672px; height: 56px; background: #ffffff; }
+  .card-21         { left: 24px; top: 172px; width: 672px; height: 150px; background: #ffffff; }
+  .card-cardbattle { left: 24px; top: 338px; width: 672px; height: 150px; background: #ffffff; }
+  .card-match3     { left: 24px; top: 504px; width: 672px; height: 150px; background: #ffffff; }
+  .card-pachinko   { left: 24px; top: 670px; width: 672px; height: 150px; background: #ffffff; }
+  .card-fishing    { left: 24px; top: 836px; width: 672px; height: 150px; background: #ffffff; }
+  .card-dice       { left: 24px; top: 1002px; width: 672px; height: 150px; background: #ffffff; }
+  .tag { color: #333; font-size: 16px; padding: 10px 18px; }
+</style>
+</head>
+<body>
+<div class="artboard">
+  <div class="topbar blk"></div>
+  <div class="greeting blk"><span class="tag">要玩哪一局？</span></div>
+  <div class="card-21 blk"><span class="tag">21 点</span></div>
+  <div class="card-cardbattle blk"><span class="tag">卡牌战斗</span></div>
+  <div class="card-match3 blk"><span class="tag">消除战斗</span></div>
+  <div class="card-pachinko blk"><span class="tag">弹珠对决</span></div>
+  <div class="card-fishing blk"><span class="tag">钓鱼对决</span></div>
+  <div class="card-dice blk"><span class="tag">骰子对决</span></div>
+</div>
+<script>
+window.MOCKUP_SELS = {
+  topbar: ".artboard .topbar",
+  greeting: ".artboard .greeting",
+  card_21: ".artboard .card-21",
+  card_cardbattle: ".artboard .card-cardbattle",
+  card_match3: ".artboard .card-match3",
+  card_pachinko: ".artboard .card-pachinko",
+  card_fishing: ".artboard .card-fishing",
+  card_dice: ".artboard .card-dice",
+};
+</script>
+</body>
+</html>

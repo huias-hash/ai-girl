@@ -1,0 +1,8 @@
+fastapi>=0.141
+uvicorn[standard]>=0.29
+httpx>=0.27
+ddgs>=9.16
+Pillow>=10            # 表情三重去重视觉指纹（dHash/pHash；缺失时退化 sha 精确）
+jieba>=0.42          # 记忆关键词分词（03:25；缺失时代码自动回退规则分词）
+# 数据库整库加密（2026-10-18）：0.6.2+ 自带 SQLCipher 二进制 wheel，Windows 免编译。
+sqlcipher3==0.6.4

@@ -1,0 +1,823 @@
+/* ============================================================
+   手机竖屏样式（2026-12-09 第二套独立前端；2026-12-11 微信基准重构）
+   由 styles/mobile.css 迁入；本页 <html data-form="phone"> 写死。
+   硬红线：不写 @media 布局断点；不改 tokens/base/components/chat/settings 五个既有样式文件。
+   基准：微信/QQ 默认视觉（规格见《需求/归档/安卓App_20261209/手机UI规格_微信基准_20261211.md》）。
+   ============================================================ */
+
+/* ---------- 令牌层覆盖（只覆盖语义令牌，不改 tokens.css） ---------- */
+html[data-form="phone"] {
+  /* §2.1 控件高度（触控达标） */
+  --h-sm: 32px;
+  --h-md: 44px;
+  --h-lg: 48px;
+  --h-xl: 56px;
+  --icon-16: 20px;
+
+  /* §2.2 字号（--fs-scale 机制保留，「字号：大」照常 ×1.15；默认 1.0 微信标准） */
+  --fs-caption: calc(12px * var(--fs-scale));
+  --fs-footnote: calc(13px * var(--fs-scale));
+  --fs-callout: calc(14px * var(--fs-scale));
+  --fs-body: calc(16px * var(--fs-scale));
+  --fs-title3: calc(16px * var(--fs-scale));
+  --fs-title2: calc(17px * var(--fs-scale));
+  --fs-title1: calc(24px * var(--fs-scale));
+  --lh-body: 21px;
+  --lh-callout: 20px;
+  --lh-caption: 16px;
+  --lh-title1: 32px;
+
+  /* §2.3 圆角微调 */
+  --r-md: 12px;
+  --r-xl: 20px;
+
+  /* 安全区（edge-to-edge）：优先 env()；无头/桌面回落 0。
+     Android WebView 若 env 仍为 0，需 Kotlin 侧 OnApplyWindowInsetsListener
+     把 insets 经 evaluateJavascript 写回 --safe-top/--safe-bottom（见台账遗留）。 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* §2.5 触屏专属全局规则 */
+html[data-form="phone"] {
+  -webkit-tap-highlight-color: transparent;   /* Android WebView 默认蓝色高亮块 */
+}
+html[data-form="phone"] button,
+html[data-form="phone"] [role="button"] {
+  -webkit-touch-callout: none;
+}
+/* 滚动条：Android WebView 常驻占位 → 手机归零走 overlay */
+html[data-form="phone"] ::-webkit-scrollbar { width: 0; height: 0; }
+/* 消息区/内容区滚到头不触发父级滚动/系统手势 */
+html[data-form="phone"] #chat-container,
+html[data-form="phone"] .content,
+html[data-form="phone"] #drawer-list { overscroll-behavior: contain; }
+/* 长按手势不与浏览器竖滚冲突 */
+html[data-form="phone"] .message { touch-action: pan-y; }
+
+/* ---------- 布局骨架（底部 tab bar 已删除，2026-12-11） ---------- */
+html[data-form="phone"] #app {
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+html[data-form="phone"] #main-col {
+  flex: 1;
+  min-height: 0;
+  /* 无底部 tab，不再预留 56dp */
+  padding-bottom: 0;
+}
+
+/* ---------- 顶栏（内容高 44dp，不含状态栏安全区） ---------- */
+html[data-form="phone"] #header {
+  flex-wrap: nowrap;
+  height: auto;
+  min-height: 44px;
+  /* safe-top 叠加在 44dp 内容之上，不计入 44dp 断言 */
+  padding: var(--safe-top) 12px 0 12px;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+}
+html[data-form="phone"] #header-left { flex: 1 1 auto; min-width: 0; gap: 8px; }
+html[data-form="phone"] #header-right { flex: 0 0 auto; gap: 4px; }
+html[data-form="phone"] #her-signature {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+/* 顶栏头像 32dp（点击开抽屉） */
+html[data-form="phone"] #hero-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: var(--fs-callout);
+  cursor: pointer;
+  flex: none;
+}
+html[data-form="phone"] #character-name {
+  font-size: var(--fs-title2);   /* 17sp / 600 */
+  font-weight: 600;
+  line-height: var(--lh-title2);
+}
+/* 顶栏右侧图标：视觉 22dp、热区 44dp、间距 4dp */
+html[data-form="phone"] #header-right .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+html[data-form="phone"] #header-right .icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- 消息区（底部对齐，不截断顶部滚动） ---------- */
+html[data-form="phone"] #chat-container {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 8px;
+}
+html[data-form="phone"] #chat-messages {
+  max-width: none;
+  /* 短会话：整列被推到容器底部，最后一条贴输入条；内容超屏时由容器正常滚动 */
+  margin-top: auto;
+}
+/* 头像与气泡顶部对齐（微信形态）；msg-body 撑满行宽，时间戳才能在行内水平居中 */
+html[data-form="phone"] .message { align-items: flex-start; }
+html[data-form="phone"] .msg-body { width: 100%; max-width: calc(100% - 44px); gap: 0; }  /* 头像 36 + gap 8 */
+html[data-form="phone"] .avatar { width: 36px; height: 36px; }
+
+/* 气泡：白底、圆角 6dp、内边距 10 竖 × 12 横、无阴影 */
+html[data-form="phone"] .bubble {
+  padding: 10px 12px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+html[data-form="phone"] .message.assistant .bubble {
+  background: var(--surface);   /* #FFF */
+  color: #111;
+}
+html[data-form="phone"] .message.user .bubble {
+  background: var(--primary-solid);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+/* 同发送者连发间距 6dp、换人 16dp；头像与气泡间距 8dp */
+html[data-form="phone"] .message + .message { margin-top: 16px; }
+html[data-form="phone"] .message.assistant + .message.assistant,
+html[data-form="phone"] .message.user + .message.user { margin-top: 6px; }
+
+/* 时间戳：由 phone.js 上提为消息行上方的分隔行，水平居中；12sp、#999、上下留白 8px；
+   仅相隔 ≥5 分钟显示。留在气泡内的兜底形态也居中，不贴右下角。 */
+html[data-form="phone"] #chat-messages > .msg-time {
+  width: 100%;
+  margin: 8px 0;
+  text-align: center;
+  font-size: var(--fs-caption);
+  line-height: 14px;
+  color: #999;
+}
+html[data-form="phone"] .msg-body > .msg-time {
+  align-self: center;
+  text-align: center;
+  font-size: var(--fs-caption);
+  line-height: 14px;
+  color: #999;
+}
+
+/* 日期分隔：12sp 纯文字、无底色胶囊；水平居中、上下留白 8px */
+html[data-form="phone"] .message.system { justify-content: center; }
+html[data-form="phone"] .date-chip,
+html[data-form="phone"] .date-chip .system-chip {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--fs-caption);
+  line-height: 14px;
+  color: #999;
+}
+html[data-form="phone"] .date-chip {
+  width: 100%;
+  margin: 8px 0;
+  text-align: center;
+}
+
+html[data-form="phone"] .bubble-img {
+  max-width: min(240px, 72vw);
+  max-height: 54vw;
+}
+html[data-form="phone"] .voice-player { width: 200px; max-width: 100%; height: 44px; }
+html[data-form="phone"] .bubble.sticker-only .sticker-inline { height: 108px; }
+html[data-form="phone"] .thought-body { max-height: 160px; }
+html[data-form="phone"] .welcome { padding: 32px 0; }
+
+/* 气泡内「转成语音」按钮在手机端不直出，进长按菜单（行为在 phone.js 接线） */
+html[data-form="phone"] .bubble .tts-make-voice { display: none; }
+
+/* ---------- 输入区上方三条（贴边 + 对齐气泡文字） ---------- */
+html[data-form="phone"] #search-bar,
+html[data-form="phone"] .banner,
+html[data-form="phone"] .typing-bar,
+html[data-form="phone"] .tts-local-bar,
+html[data-form="phone"] #record-bar {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+html[data-form="phone"] .typing-bar,
+html[data-form="phone"] .tts-local-bar { padding-left: 44px; }
+html[data-form="phone"] #search-bar { height: 44px; }
+html[data-form="phone"] .banner { min-height: 48px; border-radius: var(--r-md); }
+
+/* ---------- 输入区（总高 ≤56dp，顶部 0.5px 分隔线） ---------- */
+html[data-form="phone"] #input-area {
+  padding: 5px 12px calc(5px + var(--safe-bottom));
+  gap: 6px;
+  border-top: 0.5px solid var(--separator);
+  background: var(--surface);
+}
+html[data-form="phone"] .input-row { max-width: none; gap: 8px; align-items: center; }
+html[data-form="phone"] #attach-preview { max-width: none; }
+html[data-form="phone"] #record-bar { max-width: none; }
+/* 输入框 36dp、圆角 8px、浅灰底无描边（border-box 保证单行 36dp） */
+html[data-form="phone"] #input {
+  height: 36px;
+  min-height: 36px;
+  max-height: 120px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  line-height: 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #F2F2F2;
+  /* 字号走 --fs-body（手机基准 16px），保留 --fs-scale 大字号档 ×1.15 链路，不硬写 */
+  font-size: var(--fs-body);
+}
+html[data-form="phone"] #input:focus {
+  background: #F2F2F2;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* placeholder 单行省略：窄屏不折成两行被切掉；用户输入仍可多行换行 */
+html[data-form="phone"] #input::placeholder {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+/* 「+」/ 语音：24dp 图标，44dp 热区 */
+html[data-form="phone"] #btn-plus,
+html[data-form="phone"] .voice-reply-toggle {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--r-full);
+}
+html[data-form="phone"] #btn-plus svg,
+html[data-form="phone"] .voice-reply-toggle svg { width: 24px; height: 24px; }
+html[data-form="phone"] .voice-reply-toggle span { display: none; }  /* 纯图标圆钮 */
+/* 发送钮：32dp 实心圆，落在 44dp 透明热区里 */
+html[data-form="phone"] #btn-send {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  background: transparent;
+  border-radius: var(--r-full);
+}
+html[data-form="phone"] #btn-send::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--r-full);
+  background: var(--primary-solid);
+}
+html[data-form="phone"] #btn-send svg { position: relative; z-index: 1; width: 18px; height: 18px; }
+html[data-form="phone"] #btn-send:disabled::before { background: var(--fill-3); }
+html[data-form="phone"] #btn-stop { width: 44px; height: 44px; }
+html[data-form="phone"] #btn-stop svg { width: 18px; height: 18px; }
+
+/* §2.4 硬编码尺寸：图标按钮 / 开关 / 滑块 / 附件缩略图 / 角标 / 语音控件 */
+html[data-form="phone"] .icon-btn { width: 44px; height: 44px; }
+html[data-form="phone"] .switch {
+  width: 52px;
+  height: 32px;
+}
+html[data-form="phone"] .switch::after {
+  width: 26px;
+  height: 26px;
+}
+html[data-form="phone"] .switch.on::after,
+html[data-form="phone"] .switch[aria-checked="true"]::after { transform: translateX(20px); }
+html[data-form="phone"] .range::-webkit-slider-thumb { width: 28px; height: 28px; }
+html[data-form="phone"] .attach-thumb { width: 64px; height: 64px; }
+html[data-form="phone"] .attach-del { width: 28px; height: 28px; }
+html[data-form="phone"] .attach-del svg { width: 14px; height: 14px; }
+html[data-form="phone"] .msg-badge { width: 22px; height: 22px; }
+html[data-form="phone"] .msg-badge svg { width: 13px; height: 13px; }
+html[data-form="phone"] .audio-play { width: 44px; height: 44px; }
+html[data-form="phone"] .audio-play svg { width: 18px; height: 18px; }
+html[data-form="phone"] .audio-item .audio-fav,
+html[data-form="phone"] .audio-item .audio-send,
+html[data-form="phone"] .audio-item .audio-del { width: 44px; height: 44px; }
+html[data-form="phone"] .combo-toggle { width: 44px; }
+
+/* ---------- 底部 sheet（长按菜单 / 更多 / 收藏抽屉） ---------- */
+html[data-form="phone"] #ctx-menu,
+html[data-form="phone"] #more-menu,
+html[data-form="phone"] #drawer {
+  position: fixed;
+  top: auto;
+  left: 0; right: 0; bottom: 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  max-height: 78dvh;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  border-left: none;
+  border-top: 1px solid var(--separator);
+  box-shadow: var(--elev-3);
+  transform: translateY(0);
+  transition: transform var(--dur-standard) var(--ease-standard);
+}
+/* 顶部拖拽指示条（sheet 惯例） */
+html[data-form="phone"] #ctx-menu::before,
+html[data-form="phone"] #more-menu::before,
+html[data-form="phone"] #drawer::before {
+  content: "";
+  position: absolute;
+  top: 8px; left: 50%;
+  width: 36px; height: 5px;
+  margin-left: -18px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+}
+html[data-form="phone"] #drawer .drawer-head { padding-top: 22px; }
+/* 底部安全区：sheet 内容不压 home 指示条 */
+html[data-form="phone"] #ctx-menu,
+html[data-form="phone"] #more-menu,
+html[data-form="phone"] #drawer { padding-bottom: var(--safe-bottom); }
+
+/* 行高：菜单项 44；快捷键提示手机无键盘 → 隐藏 */
+html[data-form="phone"] #ctx-menu button,
+html[data-form="phone"] #more-menu button,
+html[data-form="phone"] .menu-pop button {
+  min-height: 44px;
+  height: 44px;
+  font-size: var(--fs-body);
+}
+html[data-form="phone"] #ctx-menu .menu-kbd { display: none; }
+/* 遮罩加深（抽屉遮罩现为 .18，手机要 .32 与 .sheet-mask 一致） */
+html[data-form="phone"] #drawer-mask { background: rgba(0, 0, 0, .32); }
+html[data-form="phone"] #drawer-search { height: 44px; }
+html[data-form="phone"] .drawer-item { min-height: 52px; padding: 12px 16px; }
+
+/* 确认模态 → 底部 sheet */
+html[data-form="phone"] .sheet-mask { align-items: flex-end; padding: 0; }
+html[data-form="phone"] .sheet {
+  width: 100%;
+  max-width: none;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding: 24px 16px 28px;
+  animation: sheet-up var(--dur-standard) var(--ease-standard);
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+/* ---------- 保持向上弹的三件（＋菜单 / 表情 / 音频库） ---------- */
+html[data-form="phone"] #attach-menu {
+  left: 10px;
+  right: auto;
+  min-width: 220px;
+  max-width: calc(100vw - 20px);
+}
+html[data-form="phone"] #sticker-pop {
+  left: 10px; right: 10px;
+  bottom: calc(100% + 8px);
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  max-height: 44dvh;
+}
+html[data-form="phone"] #audio-pop {
+  left: 10px; right: 10px;
+  width: auto;
+  bottom: calc(100% + 8px);
+  max-height: 44dvh;
+}
+html[data-form="phone"] .sticker-item,
+html[data-form="phone"] .sticker-add {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+}
+/* 删除角标：手机无 hover → 常显 */
+html[data-form="phone"] .sticker-del {
+  display: flex;
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- Toast ---------- */
+html[data-form="phone"] #toast-root {
+  top: 68px;
+  left: 16px;
+  right: 16px;
+  align-items: center;
+}
+html[data-form="phone"] .toast { max-width: 100%; width: auto; }
+html[data-form="phone"] #stageup-toast { max-width: calc(100vw - 48px); }
+
+/* ---------- 灯箱 ---------- */
+html[data-form="phone"] .lightbox img {
+  max-width: 92dvw;
+  max-height: 92dvh;
+}
+
+/* ---------- 头像抽屉（#nav-drawer，与收藏 #drawer 互斥） ---------- */
+html[data-form="phone"] #nav-drawer-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .32);
+  z-index: 80;
+}
+html[data-form="phone"] #nav-drawer {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: 300px;
+  max-width: 82vw;
+  z-index: 81;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+  padding: calc(var(--safe-top) + 16px) 0 calc(var(--safe-bottom) + 16px);
+}
+html[data-form="phone"] .nav-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px 20px;
+}
+html[data-form="phone"] .nav-drawer-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-full);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-title3);
+  font-weight: 600;
+  flex: none;
+  overflow: hidden;
+}
+html[data-form="phone"] .nav-drawer-avatar img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block;
+}
+html[data-form="phone"] .nav-drawer-id { min-width: 0; flex: 1; }
+html[data-form="phone"] #nav-drawer-name {
+  font-size: var(--fs-title2);
+  font-weight: 600;
+  color: var(--label);
+}
+html[data-form="phone"] .nav-drawer-group { padding: 4px 0; }
+/* 两组之间：8px 间距 + 0.5px 分隔线，区分「游戏/日记/说说」与「收藏/设置/关于」 */
+html[data-form="phone"] .nav-drawer-group + .nav-drawer-group {
+  margin-top: 8px;
+  border-top: 0.5px solid var(--separator);
+  padding-top: 8px;
+}
+html[data-form="phone"] .nav-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 48px;
+  padding: 0 20px;
+  font-size: var(--fs-body);
+  color: var(--label);
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+html[data-form="phone"] .nav-drawer-item svg { width: 20px; height: 20px; flex: none; }
+html[data-form="phone"] .nav-drawer-item:active { background: var(--fill-4); }
+html[data-form="phone"] .nav-drawer-version {
+  margin-top: auto;
+  padding: 16px 20px 4px;
+  font-size: 11px;
+  color: var(--label-3);
+}
+/* 关于面板追加的 构建时间 / pck 行：11~12px 灰字 */
+html[data-form="phone"] .phone-about-build .field-title { font-size: 12px; }
+html[data-form="phone"] .phone-about-build .mono { font-size: 12px; }
+
+/* ---------- 设置 drill-down（list / detail 两态） ---------- */
+html[data-form="phone"] .settings-shell { flex-direction: column; }
+html[data-form="phone"] .nav {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-right: none;
+  background: var(--bg-content);
+}
+html[data-form="phone"] .nav-search { padding: 12px 16px; }
+html[data-form="phone"] .nav-search .input { height: 44px; }
+html[data-form="phone"] .nav-list { padding: 0 0 16px; }
+html[data-form="phone"] .nav-group-title {
+  padding: 20px 20px 8px;
+  font-size: var(--fs-footnote);
+}
+html[data-form="phone"] .nav-item {
+  height: auto;
+  min-height: 52px;
+  padding: 10px 16px 10px 20px;
+  font-size: var(--fs-body);
+  border-radius: 0;
+  border-bottom: 1px solid var(--separator);
+}
+/* 右侧 › 指示：drill-down 可点击信号（手机无 hover，指示必须常在） */
+html[data-form="phone"] .nav-item::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border-right: 2px solid var(--label-3);
+  border-top: 2px solid var(--label-3);
+  transform: rotate(45deg);
+}
+html[data-form="phone"] .nav-item .nav-icon { width: 22px; height: 22px; }
+html[data-form="phone"] .content { flex: 1 1 auto; min-height: 0; }
+html[data-form="phone"] .content-inner {
+  max-width: none;
+  padding: 16px 16px 40px;
+}
+/* 设置/关于页微信口径：分组标题 13、字段标题 15、字段值 16；卡片间距 8、卡片内行 12×16 */
+html[data-form="phone"] .nav-group-title { font-size: 13px; padding: 16px 20px 8px; }
+html[data-form="phone"] .card + .card { margin-top: 8px; }
+html[data-form="phone"] .field-title { font-size: 15px; font-weight: 500; }
+html[data-form="phone"] .field-control { font-size: 16px; }
+html[data-form="phone"] .field-desc { font-size: 13px; }
+/* 面板内标题：17px/600（顶栏面包屑已显当前项，不重复大字标题） */
+html[data-form="phone"] .content-header { margin-bottom: 12px; }
+html[data-form="phone"] .content-title { font-size: 17px; font-weight: 600; line-height: 22px; }
+html[data-form="phone"] .content-desc { font-size: 13px; }
+/* 关于页头卡：头像固定 48×48 并裁溢出字形；名字 16、简介 13 */
+html[data-form="phone"] .about-block { padding: 20px 0; gap: 8px; }
+html[data-form="phone"] .about-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+  line-height: 1;
+  overflow: hidden;
+  border-radius: 12px;
+}
+html[data-form="phone"] .about-name { font-size: 16px; }
+html[data-form="phone"] .about-block .muted { font-size: 13px; }
+/* list 态隐藏内容区；detail 态隐藏导航 */
+html[data-form="phone"] #view-settings[data-stage="list"] .content { display: none; }
+html[data-form="phone"] #view-settings[data-stage="detail"] .nav { display: none; }
+
+/* §7.3 面包屑：list 态只显示「设置」 */
+html[data-form="phone"] #view-settings[data-stage="list"] .crumb-sep,
+html[data-form="phone"] #view-settings[data-stage="list"] #settings-crumb { display: none; }
+html[data-form="phone"] .toolbar {
+  height: 44px;
+  padding: var(--safe-top) 8px 0;
+  -webkit-app-region: no-drag;
+}
+html[data-form="phone"] .crumb-root { height: 44px; padding: 0 8px; font-size: var(--fs-body); }
+html[data-form="phone"] .crumb-cur { font-size: var(--fs-body); }
+
+/* ---------- .field 上下堆叠 ---------- */
+html[data-form="phone"] .field {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  padding: 12px 16px;
+}
+html[data-form="phone"] .field-label { flex: none; }
+html[data-form="phone"] .field-control {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  align-items: stretch;
+  gap: 8px;
+}
+html[data-form="phone"] .field-control.auto-width { width: 100%; align-items: stretch; }
+/* 开关 / 分段 / 短输入：仍右对齐一行，不占满 */
+html[data-form="phone"] .field-control:has(> .switch),
+html[data-form="phone"] .field-control:has(> .segmented) { align-items: flex-end; }
+
+/* ---------- 面板内横向结构逐项清理 ---------- */
+html[data-form="phone"] .preset-grid { grid-template-columns: 1fr; }
+html[data-form="phone"] .theme-grid { grid-template-columns: repeat(2, 1fr); }
+html[data-form="phone"] .stat-grid { flex-wrap: wrap; gap: 16px; }
+html[data-form="phone"] .persona-form .field-label { width: auto; padding-top: 0; }
+html[data-form="phone"] .persona-form .textarea { min-height: 72px; }
+html[data-form="phone"] .combo-list { max-height: 40dvh; }
+html[data-form="phone"] .combo-item { min-height: 44px; padding: 10px 12px; }
+html[data-form="phone"] .usage-head,
+html[data-form="phone"] .usage-line { min-height: 40px; }
+html[data-form="phone"] .usage-head .d,
+html[data-form="phone"] .usage-line .d { width: 48px; }
+html[data-form="phone"] .usage-line .n,
+html[data-form="phone"] .usage-head .n,
+html[data-form="phone"] .usage-line .m,
+html[data-form="phone"] .usage-head .m { min-width: 0; }
+html[data-form="phone"] .usage-line .m,
+html[data-form="phone"] .usage-head .m { flex: 1.5; }
+html[data-form="phone"] .usage-list { max-height: 50dvh; }
+html[data-form="phone"] .lp-list { max-height: 60dvh; }
+html[data-form="phone"] .lp-calls { max-height: 60dvh; }
+html[data-form="phone"] .lp-content { max-height: 50dvh; }
+html[data-form="phone"] .lp-purpose { max-width: 96px; }
+html[data-form="phone"] .lp-msg-head,
+html[data-form="phone"] .lp-call-head { min-height: 44px; }
+html[data-form="phone"] .tab-row { flex-wrap: wrap; }
+html[data-form="phone"] .mem-item { gap: 8px; }
+html[data-form="phone"] .mem-meta { flex-wrap: wrap; }
+html[data-form="phone"] .plog-time { width: 76px; }
+html[data-form="phone"] .adv-summary { min-height: 48px; }
+html[data-form="phone"] .adv-input { width: 100%; }
+html[data-form="phone"] .adv-bar-hint { min-width: 100%; }
+html[data-form="phone"] .adv-group { margin-left: 0; padding-left: 10px; }
+html[data-form="phone"] .diary-row { min-height: 48px; }
+html[data-form="phone"] .bar-row .stat-label { width: 36px; }
+/* 分段控件：4 段以上在 360 屏会溢出 → 内部横滚 */
+html[data-form="phone"] .segmented { max-width: 100%; overflow-x: auto; }
+
+/* 聊天气泡里的 Markdown 表格：内部横滚（表格本身 width:100% 保持） */
+html[data-form="phone"] .bubble .md-table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- 连接状态细条（复用既有 WS 状态通道；不新开连接） ---------- */
+html[data-form="phone"] .phone-conn-strip {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 6px 16px;
+  text-align: center;
+  font-size: var(--fs-caption);
+  line-height: 16px;
+  color: var(--label-2);
+  background: var(--fill-2);
+}
+html[data-form="phone"] .phone-conn-strip.warn {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+html[data-form="phone"] .phone-conn-strip.ok {
+  color: var(--success);
+  background: var(--success-soft);
+}
+html[data-form="phone"] .phone-conn-strip.hidden { display: none; }
+
+/* ---------- 键盘弹起兜底：visualViewport 差值抬高输入区 ---------- */
+html[data-form="phone"] { --kb-offset: 0px; }
+html[data-form="phone"] #input-area {
+  transform: translateY(calc(-1 * var(--kb-offset)));
+}
+
+/* ---------- 设置面板顶部 phone-only 提示条（语音受限 / Keystore 说明） ---------- */
+html[data-form="phone"] .phone-panel-note {
+  margin: 0 0 8px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  font-size: var(--fs-callout);
+  line-height: var(--lh-callout);
+  color: var(--label-2);
+}
+
+/* ---------- 全屏设置页从右滑入 200ms；减弱动效 / 系统减少动态效果时关闭 ---------- */
+html[data-form="phone"] #view-settings.active {
+  animation: phone-slide-in-right 200ms var(--ease-standard);
+}
+@keyframes phone-slide-in-right {
+  from { transform: translateX(24%); opacity: .6; }
+  to { transform: none; opacity: 1; }
+}
+html[data-form="phone"][data-reduce-motion] #view-settings.active { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-form="phone"] #view-settings.active { animation: none; }
+}
+
+/* ---------- 连接与服务页（mobile/connect.js，手机专属） ---------- */
+html[data-form="phone"] .connect-page { display: flex; flex-direction: column; gap: 8px; }
+html[data-form="phone"] .card-title {
+  font-size: var(--fs-title3);
+  font-weight: 600;
+  margin: 4px 0 4px;
+}
+html[data-form="phone"] .connect-page .field-control.auto-width { flex-wrap: wrap; gap: 8px; }
+html[data-form="phone"] .connect-page .field-control.auto-width .input { flex: 1 1 100%; }
+
+/* 链状态条 */
+html[data-form="phone"] .connect-chain .chain-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: var(--fs-body);
+}
+html[data-form="phone"] .chain-label { color: var(--label-2); flex: none; }
+html[data-form="phone"] .chain-val { color: var(--label); min-width: 0; }
+html[data-form="phone"] .chain-test { margin-top: 8px; }
+
+/* 联网查资料 · 源列表 */
+html[data-form="phone"] .src-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+}
+html[data-form="phone"] .src-row:first-of-type { border-top: none; }
+html[data-form="phone"] .src-move {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--label-2);
+  font-size: 13px;
+  border-radius: var(--r-sm);
+}
+html[data-form="phone"] .src-move:disabled { color: var(--label-3); opacity: .4; }
+html[data-form="phone"] .src-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+html[data-form="phone"] .src-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+html[data-form="phone"] .src-desc { font-size: var(--fs-footnote); color: var(--label-2); }
+html[data-form="phone"] .src-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-footnote);
+  color: var(--label-2);
+}
+html[data-form="phone"] .src-extra-note { color: var(--orange-text); }
+html[data-form="phone"] .src-cost { font-size: var(--fs-caption); color: var(--label-3); }
+html[data-form="phone"] .src-test { flex: none; align-self: center; }
+
+/* 折叠小节 */
+html[data-form="phone"] .connect-sub { border-top: 1px solid var(--separator); }
+html[data-form="phone"] .connect-sub summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+html[data-form="phone"] .connect-sub summary::-webkit-details-marker { display: none; }
+html[data-form="phone"] .sub-price { font-size: var(--fs-caption); color: var(--label-3); font-weight: 400; }
+html[data-form="phone"] .sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 听你说话 · 候选模型与用量 */
+html[data-form="phone"] .asr-chain { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+html[data-form="phone"] .asr-chain-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-footnote);
+}
+html[data-form="phone"] .asr-model { flex: 1 1 auto; min-width: 0; color: var(--label); }
+html[data-form="phone"] .model-tag {
+  flex: none;
+  font-size: var(--fs-caption);
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+}
+html[data-form="phone"] .model-tag.free { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green-text); }
+html[data-form="phone"] .model-tag.paid { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange-text); }
+html[data-form="phone"] .asr-usage { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+html[data-form="phone"] .asr-usage-line { font-size: var(--fs-footnote); color: var(--label-2); }
+
+/* TTS 层级角标（气泡小字） */
+html[data-form="phone"] .tts-tier-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 6px;
+  border-radius: var(--r-full);
+  background: var(--fill-3);
+  color: var(--label-2);
+  vertical-align: middle;
+}
+html[data-form="phone"] .tts-tier-tag.tier-local { background: var(--primary-soft); color: var(--primary-text); }
+html[data-form="phone"] .tts-tier-tag.tier-online { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green-text); }
+html[data-form="phone"] .tts-tier-tag.tier-system { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue-text); }
+
+/* 在线 TTS · 三家供应商（§5d） */
+html[data-form="phone"] .vendor-body { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+html[data-form="phone"] .vendor-option-empty { color: var(--label-3); }
+html[data-form="phone"] .honest-note { font-size: var(--fs-caption); color: var(--label-3); }
+html[data-form="phone"] .vendor-probe { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+
+/* ---------- 设置枢纽 tab（2026-12-12 批B） ----------
+   手机上 11 个导航项按 她/连接/应用 三组收；hub 的 tab 窄屏横滑，不换行、
+   不新增底部 tab（底部只有一级导航），tab 本体沿用桌面 .segmented 规格。 */
+html[data-form="phone"] .hub { gap: 10px; }
+html[data-form="phone"] .hub-tabs { border-radius: 10px; }
+html[data-form="phone"] .hub-tabs > button { padding: 0 12px; font-size: 13px; min-width: 0; }
+html[data-form="phone"] .hub-tab-desc { margin: -2px 0 8px; font-size: 12px; }

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>独自垂钓 G6-solo · 视觉稿（1440×900）</title>
+<!--
+  几何提取：页面内已设 window.MOCKUP_SELS，把 tools/mockup_rects.js 整段作为 JS 执行即可输出 rects JSON。
+  改几何只改这里的 left/top/width/height → 重新提取 → tools/rects_to_gd.py fishing_solo → 覆盖
+  godot-shell-src/scripts/layout/fishing_solo_layout.gd。场景代码只引用键名，不许手写坐标。
+  本稿把所有浮层叠在一起只为了提取；真机同一时刻最多显示一个浮层。
+-->
+<script>
+window.MOCKUP_SELS = {
+  topbar: ".artboard .topbar", world: ".artboard .world",
+  spot_row: ".artboard .spot_row", source_pill: ".artboard .source_pill", toast: ".artboard .toast",
+  track_panel: ".artboard .track_panel", track_readout: ".artboard .track_readout", track_col: ".artboard .track_col",
+  hintbar: ".artboard .hintbar", bait_row: ".artboard .bait_row",
+  action_btn: ".artboard .action_btn", side_btn: ".artboard .side_btn",
+  catch_card: ".artboard .catch_card",
+  dex_overlay: ".artboard .dex_overlay", dex_grid: ".artboard .dex_grid", dex_detail: ".artboard .dex_detail",
+  inv_overlay: ".artboard .inv_overlay", inv_list: ".artboard .inv_list",
+  summary_overlay: ".artboard .summary_overlay", summary_stats: ".artboard .summary_stats",
+  summary_editor: ".artboard .summary_editor", summary_btns: ".artboard .summary_btns",
+  rules_overlay: ".artboard .rules_overlay",
+  settings_pop: ".artboard .settings_pop"
+};
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f5f5f7; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; color: #1d1d1f; }
+  .artboard { position: relative; width: 1440px; height: 900px; background: #f5f5f7; overflow: hidden; }
+  .blk { position: absolute; border: 1px solid rgba(0,0,0,.10); border-radius: 14px; background: #fff;
+         font-size: 13px; display: flex; align-items: center; justify-content: center; color: #6e6e73; }
+  .cap { position: absolute; left: 6px; top: 4px; font-size: 12px; color: #6e6e73; }
+  /* 顶栏 */
+  .topbar { left: 0; top: 0; width: 1440px; height: 48px; border-radius: 0; border: none;
+            background: rgba(236,236,236,.80); justify-content: space-between; padding: 0 16px; color: #1d1d1f; font-weight: 700; font-size: 15px; }
+  /* 3D 视口占位：真机是 Godot 3D 水面（shader 波纹/涟漪/高光/半透明鱼影/雾）。
+     这里只用 CSS 画一个「俯角看水面」的示意——禁止据此用 HTML/SVG 实现（见规范 §0.1）。
+     构图 = 天际线 + 铺开的水面 + 近处栈桥，不是横截面。 */
+  .world { left: 0; top: 48px; width: 1440px; height: 708px; border-radius: 0; border: none;
+           background: linear-gradient(#7fb6d6 0%, #d6e6e2 34%, #4f8f80 42%, #17393b 100%);
+           overflow: hidden; color: #fff; display: block; }
+  .world .sky { position: absolute; left: 0; top: 0; width: 100%; height: 36%;
+                background: linear-gradient(#7fb6d6, #d6e6e2); }
+  .world .horizon { position: absolute; left: 0; top: 36%; width: 100%; height: 2px; background: rgba(255,255,255,.55); }
+  .world .waterplane { position: absolute; left: -30%; top: 36%; width: 160%; height: 900px;
+                transform-origin: top center; transform: perspective(1400px) rotateX(60deg);
+                background:
+                  repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 2px, transparent 2px 90px),
+                  repeating-linear-gradient(0deg, rgba(255,255,255,.09) 0 2px, transparent 2px 54px),
+                  linear-gradient(#4f8f80, #17393b); }
+  .world .shadow { position: absolute; border-radius: 50%; background: rgba(8,22,24,.55); }
+  .world .bobber { position: absolute; left: 700px; top: 430px; width: 16px; height: 22px; border-radius: 8px;
+                   background: #f6f3ee; box-shadow: 0 6px 0 rgba(0,0,0,.18); }
+  .world .dock { position: absolute; left: 0; top: 600px; width: 1440px; height: 108px;
+                 background: linear-gradient(#8a6a4a, #5d4530); opacity: .95; }
+  .world .cap3d { position: absolute; left: 16px; top: 10px; font-size: 13px; color: #1d1d1f;
+                  background: rgba(255,255,255,.86); border-radius: 999px; padding: 4px 12px; }
+  .spot_row { left: 20px; top: 60px; width: 420px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.9); }
+  .source_pill { left: 452px; top: 60px; width: 300px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.9); font-size: 12px; }
+  .toast { left: 764px; top: 60px; width: 360px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.9); }
+  /* 追带面板（批 3 / 1.7：真机改深色半透明底 + 亮字，见 solo_track_view.gd） */
+  .track_panel { left: 1140px; top: 100px; width: 280px; height: 620px; border-radius: 16px; }
+  /* P1-1（2026-12-16 实测报告）：读数栏原 150px 放不下「进度 50%（满 100% 上鱼）」/「追带 · 普通中型 · 平稳」
+     → 读数栏加宽到 182px（1156..1338），竖柱左移到 1346 并收窄到 58px（1346..1404）；面板 280 宽不变。 */
+  .track_readout { left: 1156px; top: 116px; width: 182px; height: 588px; border-radius: 10px; background: #f7f7f9; align-items: flex-start; padding: 8px; }
+  .track_col { left: 1346px; top: 116px; width: 58px; height: 588px; border-radius: 10px; background: #ececee; }
+  /* 底部两层 */
+  /* 批 3（1.7）：提示条收窄到内容宽度并居中贴底 —— 这里给出「最宽槽位」420×52（510..930，底 816 = bait_row 顶 824 减 8）；
+     真机运行时按文案实测宽度 = 文本宽 + 48，居中放在槽位里，绝不再横贯 1400px。 */
+  .hintbar { left: 510px; top: 764px; width: 420px; height: 52px; border-radius: 12px; background: rgba(255,255,255,.94); color: #1d1d1f; font-weight: 700; font-size: 15px; }
+  .bait_row { left: 20px; top: 824px; width: 880px; height: 64px; background: transparent; border-style: dashed; }
+  .action_btn { left: 916px; top: 828px; width: 250px; height: 56px; border-radius: 14px; background: #007aff; color: #fff; font-weight: 700; font-size: 17px; border: none; }
+  .side_btn { left: 1182px; top: 828px; width: 238px; height: 56px; border-radius: 14px; background: #fff; color: #1d1d1f; font-size: 14px; }
+  /* 鱼卡 */
+  .catch_card { left: 80px; top: 130px; width: 460px; height: 560px; border-radius: 16px; align-items: flex-start; padding: 22px; }
+  .band { height: 8px; background: #f5c64f; border-radius: 4px; margin-bottom: 10px; width: 100%; }
+  /* 浮层（叠放仅供提取） */
+  .dex_overlay, .inv_overlay, .summary_overlay, .rules_overlay { border-radius: 16px; background: rgba(250,250,250,.92); }
+  .dex_overlay { left: 60px; top: 68px; width: 1320px; height: 764px; }
+  .inv_overlay { left: 60px; top: 68px; width: 1320px; height: 764px; opacity: .85; }
+  .summary_overlay { left: 280px; top: 110px; width: 880px; height: 660px; opacity: .85; }
+  .rules_overlay { left: 360px; top: 140px; width: 720px; height: 600px; opacity: .85; }
+  .dex_grid { left: 80px; top: 190px; width: 780px; height: 610px; background: transparent; border-style: dashed; }
+  .dex_detail { left: 880px; top: 190px; width: 480px; height: 610px; background: transparent; border-style: dashed; }
+  .inv_list { left: 80px; top: 190px; width: 1280px; height: 610px; background: transparent; border-style: dashed; }
+  .summary_stats { left: 320px; top: 190px; width: 380px; height: 420px; background: transparent; border-style: dashed; }
+  .summary_editor { left: 720px; top: 190px; width: 400px; height: 300px; background: #fff; }
+  .summary_btns { left: 720px; top: 510px; width: 400px; height: 56px; background: transparent; border-style: dashed; }
+
+  /* 设置浮层（批 3 / 1.10）：顶栏 10 → 8 控件 —— 画质档位 + 音量滑条合进这个浮层，由顶栏「设置」按钮开合。
+     右缘对齐顶栏右内边距 1424（1440-16），挂在 topbar 下方 6px。
+     批 3 尾巴：288×132 → 320×156（内边距 14/10 → 18/14，行距 8 → 10，按钮 96×30 → 100×32，滑条 150×26 → ≥170×28）。 */
+  .settings_pop { left: 1104px; top: 54px; width: 320px; height: 156px; border-radius: 14px; background: #fff; }
+
+  /* 状态预览条（在画板外，不参与提取） */
+  .statebar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px;
+              background: #fff; border-bottom: 1px solid rgba(0,0,0,.10); font-size: 13px;
+              position: sticky; top: 0; z-index: 10; }
+  .statebar button { font: inherit; padding: 6px 12px; border-radius: 999px;
+                     border: 1px solid rgba(0,0,0,.10); background: #f5f5f7; cursor: pointer; }
+  .statebar button:hover { background: #ececee; }
+  .statebar .tip { color: #6e6e73; }
+
+  /* 状态控制：默认只显示主视图，阶段面板与浮层全部隐藏。
+     用 visibility（不是 display:none）——隐藏时仍占位，getBoundingClientRect 照常可取，提取不受影响。 */
+  :is(.track_panel,.track_readout,.track_col,.catch_card,
+      .dex_overlay,.dex_grid,.dex_detail,
+      .inv_overlay,.inv_list,
+      .summary_overlay,.summary_stats,.summary_editor,.summary_btns,
+      .rules_overlay,.settings_pop) { visibility: hidden; }
+  body[data-state="all"] :is(.track_panel,.track_readout,.track_col,.catch_card,
+      .dex_overlay,.dex_grid,.dex_detail,.inv_overlay,.inv_list,
+      .summary_overlay,.summary_stats,.summary_editor,.summary_btns,.rules_overlay,.settings_pop) { visibility: visible; }
+  body[data-state="tracking"] :is(.track_panel,.track_readout,.track_col) { visibility: visible; }
+  body[data-state="card"] :is(.catch_card) { visibility: visible; }
+  body[data-state="dex"] :is(.dex_overlay,.dex_grid,.dex_detail) { visibility: visible; }
+  body[data-state="inv"] :is(.inv_overlay,.inv_list) { visibility: visible; }
+  body[data-state="summary"] :is(.summary_overlay,.summary_stats,.summary_editor,.summary_btns) { visibility: visible; }
+  body[data-state="rules"] :is(.rules_overlay) { visibility: visible; }
+  body[data-state="settings"] :is(.settings_pop) { visibility: visible; }
+</style>
+</head>
+<body>
+<div class="statebar">
+  <b>状态预览</b>
+  <button data-set="idle">主视图（抛竿前）</button>
+  <button data-set="tracking">追带中</button>
+  <button data-set="card">鱼卡</button>
+  <button data-set="dex">图鉴</button>
+  <button data-set="inv">物品栏</button>
+  <button data-set="summary">结算</button>
+  <button data-set="rules">玩法</button>
+  <button data-set="settings">设置浮层</button>
+  <button data-set="all">全部叠放（仅提取用）</button>
+  <span class="tip">默认只显示主视图，水面完整可见；点按钮切到各浮层。提取几何请切到「全部叠放」。</span>
+</div>
+<div class="artboard">
+  <div class="blk topbar"><span>● 独自垂钓 · 追带与图鉴</span><span>金币 1,280 · 鱼拓 340 · 鱼护 6/8 · 图鉴 · 物品栏 · 观景 · 设置 · 离桌（8 控件；玩法挪进图鉴页头部）</span></div>
+  <div class="blk world">
+    <div class="sky"></div>
+    <div class="waterplane"></div>
+    <div class="horizon"></div>
+    <div class="shadow" style="left:380px;top:380px;width:90px;height:34px"></div>
+    <div class="shadow" style="left:900px;top:470px;width:120px;height:40px"></div>
+    <div class="shadow" style="left:520px;top:520px;width:70px;height:26px"></div>
+    <div class="bobber"></div>
+    <div class="dock"></div>
+    <div class="cap3d">3D 视口占位 · 真机 = Godot 3D 水面（波纹 / 涟漪 / 高光 / 半透明鱼影 / 雾）· 俯角看水面，禁止横截面 · 禁止 HTML/SVG 实现</div>
+  </div>
+  <div class="blk spot_row">钓场 · 溪流 ▾</div>
+  <div class="blk source_pill">演示数据 · 后端未接入</div>
+  <div class="blk toast">新种记录：银鳞鲫 +50 鱼拓</div>
+
+  <div class="blk track_panel"><span class="cap">track_panel</span></div>
+  <div class="blk track_readout"><span class="cap">track_readout<br>追带 · 普通 · 中型<br>鱼性：平稳<br>在带内<br>进度 50%<br>满 100% 上鱼<br>张力 45%<br>宝箱 0.6 / 1.2 秒</span></div>
+  <div class="blk track_col"><span class="cap">track_col<br>绿带 / 钩子 / 宝箱</span></div>
+
+  <div class="blk hintbar">按住水面任意处加力 · 松手泄力</div>
+  <div class="blk bait_row">鱼饵行（最多 7 个 · 选中用副标题「已选」）</div>
+  <div class="blk action_btn">抛竿</div>
+  <div class="blk side_btn">回码头结算</div>
+  <div class="blk settings_pop"><span class="cap">settings_pop<br>画质：标准 ▸（循环三档）<br>音量 ━━━━━●━━</span></div>
+
+  <div class="blk catch_card"><div style="width:100%"><div class="band"></div>
+    稀有 · 现生种 · 中型<br><b style="font-size:24px">银鳞鲫</b><br><span style="color:#b25000">★★☆</span><br>3.20 kg<br>
+    <span style="font-size:12px;border:1px solid rgba(0,122,255,.45);background:rgba(0,122,255,.12);border-radius:999px;padding:2px 8px">新种</span>
+    <p style="font-size:13px;color:rgba(60,60,67,.72);margin-top:8px">描述文字（13px，宽度 416，自动换行）</p>
+    售价 15 金币 · 放生 15 鱼拓<br><br>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="blk" style="position:static;height:44px">出售 +15 金币</div>
+      <div class="blk" style="position:static;height:44px">放生 +15 鱼拓</div>
+      <div class="blk" style="position:static;height:44px">送她（余 2）</div>
+      <div class="blk" style="position:static;height:44px">收进物品栏</div>
+    </div></div></div>
+
+  <div class="blk dex_overlay"><span class="cap">dex_overlay · 图鉴（头部 + 页签 + 格子 4 列 186×64 + 详情 + 3D 转台 340×170）</span></div>
+  <div class="blk dex_grid"><span class="cap">dex_grid</span></div>
+  <div class="blk dex_detail"><span class="cap">dex_detail</span></div>
+  <div class="blk inv_overlay"><span class="cap">inv_overlay · 物品栏</span></div>
+  <div class="blk inv_list"><span class="cap">inv_list</span></div>
+  <div class="blk summary_overlay"><span class="cap">summary_overlay · 结算/分享</span></div>
+  <div class="blk summary_stats"><span class="cap">summary_stats</span></div>
+  <div class="blk summary_editor"><span class="cap">summary_editor（TextEdit）</span></div>
+  <div class="blk summary_btns"><span class="cap">summary_btns</span></div>
+  <div class="blk rules_overlay"><span class="cap">rules_overlay · 玩法说明</span></div>
+</div>
+<script>
+document.body.dataset.state = "idle";
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-set]");
+  if (b) document.body.dataset.state = b.dataset.set;
+});
+</script>
+</body>
+</html>

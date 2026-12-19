@@ -1,0 +1,32 @@
+class_name FishingLayout
+## 由视觉稿自动提取（fishing_mockup_port.html；tools/mockup_rects.js + tools/rects_to_gd.py），勿手改。
+## 画板 [720, 1280]。几何变更 = 改视觉稿 → 重跑提取 → 重新生成，场景代码零魔数。
+const RECTS := {
+	"topbar": [0, 0, 720, 48],
+	"table": [16, 56, 688, 1176],
+	"felt": [24, 64, 672, 1160],
+	"idcard_her": [28, 56, 280, 117],
+	"bubble_her": [360, 56, 332, 117],
+	"phasepill": [294, 188, 132, 28],
+	"water": [28, 184, 664, 456],
+	"bigtext": [228, 360, 264, 88],
+	"fishcard": [396, 196, 300, 400],
+	"scorebars": [28, 656, 664, 52],
+	"wish_slot": [400, 724, 292, 52],
+	"idcard_me": [28, 724, 320, 117],
+	"controls": [16, 856, 688, 360],
+	"zones": [13, 41, 664, 72],
+	"zone_a": [13, 41, 213, 72],
+	"zone_b": [238, 41, 213, 72],
+	"zone_c": [463, 41, 213, 72],
+	"tension_bar": [13, 118, 664, 18],
+	"hold_pad": [13, 146, 200, 52],
+	"btn_reel_in": [228, 146, 210, 52],
+	"btn_reel_out": [452, 146, 208, 52],
+	"bet_row": [13, 206, 664, 64],
+	"settled_overlay": [110, 560, 500, 72],
+	"chatline": [0, 1232, 720, 48],
+	"float_bob": [349, 221, 24, 66],
+	"fishshadow": [201, 271, 155, 64],
+	"burst": [381, 221, 150, 128],
+}

@@ -1,0 +1,67 @@
+# 运行数据与密钥（绝不提交）
+backend/data/
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+db.key
+db.key.bak
+config.json
+config.json.prev
+*.user.json.tmp
+backups/
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+backend/data-test/
+backend/tests/tmp*/
+
+# Node / Electron
+node_modules/
+electron/dist/
+electron/resources/python/
+
+# Godot 导入缓存与导出产物（可再生）
+.godot/
+godot-*-src/.godot/
+godot-mobile/.godot/
+godot-*-src/build/
+godot-mobile/build/
+.godot-templates/
+
+# 付费素材增强层（许可禁止再分发，不入库）
+godot-shell-src/assets/*/paid/
+godot-mobile/assets/*/paid/
+
+# 安卓本地构建产物
+android/app/pip-*/
+android/app/tmp*
+android/app/build/
+android/.gradle/
+android/local.properties
+.cargo/
+.rustup/
+
+# 开发工具输出与临时文件
+tools/output/
+gui-test-screenshots/
+.hig_tmp/
+.probe_tmp/
+.sessions/
+.trash/
+_bak_*/
+*.bak_*
+.tmp/
+temp/
+tmp*/
+aigirl_cfg_*/
+
+# OS
+Thumbs.db
+.DS_Store

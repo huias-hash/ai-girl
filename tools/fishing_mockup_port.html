@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  G6 钓鱼对决 · 竖屏视觉稿 720×1280（手机端 godot-mobile，1:1 画板）
+  真纵向堆叠：顶栏 → 她身份卡+气泡 → 湖面 → 五竿赛道 → 我的身份卡+心愿鱼
+  → 底部操作区（选区三卡 / 遛鱼张力条+收线垫 / 下注行）→ 聊天条。
+  单手拇指口径：主操作落底部、中心 y ≥ 427、命中盒 ≥48px；
+  抛竿=点钓区卡；提竿=点湖面；收线=按住收线垫（等效二路：点「收线」/「松线」切换）。
+  提取：tools/extract_fishing_port_rects.py（Playwright 真 DOM 提取）
+        → fishing_rects_port.json → rects_to_gd.py 生成 fishing_layout.gd。
+============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>G6 钓鱼对决 · 竖屏 720×1280</title>
+<style>
+  :root {
+    --bg: #141a1e; --surface: #1f272c; --text: #f2f0ec; --text-2: #c9c4c0;
+    --text-3: #9a9490; --border: #33404a; --stitch: #465864;
+    --water: #1c3a4a; --gold: #f5c64f; --her: #e88aa6; --info: #5b9be0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0d0f; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .artboard { position: relative; width: 720px; height: 1280px; background: var(--bg); margin: 0 auto; overflow: hidden; }
+
+  .topbar { position: absolute; left: 0; top: 0; width: 720px; height: 48px;
+    display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    background: #182025; border-bottom: 1px solid var(--border); }
+  .topbar .ttl { font-size: 14px; font-weight: 800; color: var(--text); }
+  .topbar .sp { flex: 1; }
+  .topbar .coin { font-size: 12px; color: var(--gold); font-weight: 700; }
+  .icon-btn { font-size: 12px; color: var(--text-2); background: #253038; border: 1px solid var(--border);
+    border-radius: 10px; padding: 6px 10px; }
+
+  .table { position: absolute; left: 16px; top: 56px; width: 688px; height: 1176px; border-radius: 20px;
+    padding: 8px; background: #2c3527; box-shadow: inset 0 1px 0 rgba(255,255,255,.10); }
+  .felt { position: absolute; left: 8px; top: 8px; width: 672px; height: 1160px; border-radius: 14px;
+    background: radial-gradient(ellipse 80% 70% at 50% 38%, #2a3526 0%, #222b1f 55%, #182015 100%);
+    box-shadow: inset 0 0 0 2px var(--stitch), inset 0 2px 12px rgba(0,0,0,.34); }
+
+  .idcard { position: absolute; width: 280px; height: 117px; z-index: 11; border-radius: 14px;
+    background: var(--surface); padding: 10px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+  .idcard_her { left: 28px; top: 56px; border: 2px solid var(--her); border-left: 5px solid var(--her); }
+  .idcard_me { left: 28px; top: 724px; width: 320px; height: 117px; border: 2px solid var(--info); border-left: 5px solid var(--info); }
+  .idc-name { font-size: 14px; font-weight: 800; color: var(--text); }
+  .idc-state { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+  .idc-row { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+  .pill { font-size: 11px; color: var(--text); background: #2c363d; border-radius: 999px; padding: 3px 10px; }
+
+  .bubble_her { position: absolute; left: 360px; top: 56px; width: 332px; height: 117px; z-index: 11;
+    background: #263036; border: 1px solid #3c4a53; border-radius: 12px; padding: 10px 14px;
+    font-size: 12.5px; line-height: 1.55; color: var(--text); display: flex; align-items: center; }
+
+  .phasepill { position: absolute; left: 294px; top: 188px; width: 132px; height: 28px; z-index: 12;
+    display: flex; align-items: center; justify-content: center; border-radius: 999px;
+    background: rgba(0,0,0,.26); border: 1px solid rgba(255,255,255,.30); color: #fff; font-size: 12px; }
+
+  .water { position: absolute; left: 28px; top: 184px; width: 664px; height: 456px; z-index: 10;
+    border-radius: 14px; background: linear-gradient(180deg, #22485a, #16323f);
+    border: 1.5px solid var(--stitch); box-shadow: inset 0 2px 14px rgba(0,0,0,.4); overflow: hidden; }
+  .float_bob { position: absolute; left: 348px; top: 220px; width: 24px; height: 66px; }
+  .fishshadow { position: absolute; left: 200px; top: 270px; width: 155px; height: 64px; }
+  .burst { position: absolute; left: 380px; top: 220px; width: 150px; height: 128px; }
+  .bigtext { position: absolute; left: 228px; top: 360px; width: 264px; height: 88px; z-index: 13;
+    display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #fff; }
+  .fishcard { position: absolute; left: 396px; top: 196px; width: 300px; height: 400px; z-index: 14;
+    border-radius: 16px; background: var(--surface); border: 2px solid var(--gold); }
+
+  .scorebars { position: absolute; left: 28px; top: 656px; width: 664px; height: 52px; z-index: 10;
+    display: flex; align-items: center; gap: 10px; border-radius: 12px;
+    background: rgba(0,0,0,.30); border: 1px solid var(--stitch); padding: 0 14px; }
+  .scorebars .side { font-size: 11px; color: var(--text-2); }
+  .track { flex: 1; height: 12px; border-radius: 6px; background: #2c363d; position: relative; }
+  .wish_slot { position: absolute; left: 400px; top: 724px; width: 292px; height: 52px; z-index: 10;
+    border-radius: 12px; background: rgba(0,0,0,.30); border: 2px solid var(--gold);
+    display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+
+  .controls { position: absolute; left: 16px; top: 856px; width: 688px; height: 360px; z-index: 11;
+    border-radius: 16px; background: rgba(0,0,0,.22); border: 1.5px solid var(--stitch);
+    box-shadow: inset 0 2px 10px rgba(0,0,0,.28); }
+  /* 子件坐标相对 controls 本地原点（与 Godot place_in 语义一致） */
+  .zones { position: absolute; left: 12px; top: 40px; width: 664px; height: 72px;
+    display: flex; gap: 12px; }
+  .zone_a, .zone_b, .zone_c { width: 213px; height: 72px; border-radius: 12px; background: var(--surface);
+    border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text); }
+  .zone_b { margin-left: 0; } .zone_c { margin-left: 0; }
+  .zone .tag { font-size: 10px; color: var(--text-3); margin-top: 3px; }
+  .tension_bar { position: absolute; left: 12px; top: 117px; width: 664px; height: 18px;
+    border-radius: 9px; background: #2c363d; border: 1px solid var(--border); }
+  .hold_pad { position: absolute; left: 12px; top: 145px; width: 200px; height: 52px;
+    border-radius: 12px; border: 1.5px dashed var(--info); display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,.95); font-size: 13px; }
+  .btn_reel_in { position: absolute; left: 227px; top: 145px; width: 210px; height: 52px;
+    border-radius: 12px; background: linear-gradient(155deg, var(--gold), #c9932e);
+    color: #3a2a10; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; }
+  .btn_reel_out { position: absolute; left: 451px; top: 145px; width: 208px; height: 52px;
+    border-radius: 12px; background: rgba(0,0,0,.38); color: rgba(255,255,255,.95);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+  .bet_row { position: absolute; left: 12px; top: 205px; width: 664px; height: 64px;
+    display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .chip { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12px; color: #fff; border: 4px dashed rgba(255,255,255,.78); }
+  .c10 { background: radial-gradient(circle at 50% 40%, #5B86C9, #34598F); }
+  .c50 { background: radial-gradient(circle at 50% 40%, #4FA87A, #2E7350); }
+  .c100 { background: radial-gradient(circle at 50% 40%, #C25B52, #9C352F); }
+  .c500 { background: radial-gradient(circle at 50% 40%, #4A4642, #2A2724); }
+  .btn { border: 0; border-radius: 14px; min-height: 48px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 800; }
+  .gold { background: linear-gradient(155deg, var(--gold), #c9932e); color: #3a2a10; }
+
+  .settled_overlay { position: absolute; left: 110px; top: 560px; width: 500px; height: 72px; z-index: 15;
+    border-radius: 14px; background: var(--surface); border: 1.5px solid var(--border);
+    display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+
+  .chatline { position: absolute; left: 0; top: 1232px; width: 720px; height: 48px;
+    display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #182025; }
+  .chatline .input { flex: 1; height: 34px; border-radius: 10px; background: #10161a; border: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 12px; font-size: 12px; color: var(--text-3); }
+  .send { width: 34px; height: 34px; border-radius: 50%; background: #8a3a55; color: #fff; border: 0; }
+</style>
+</head>
+<body>
+<div class="artboard" id="artboard">
+  <div class="topbar">
+    <span class="ttl">钓鱼对决 · 与她对局</span>
+    <span class="sp"></span>
+    <span class="coin">💰 1,240</span>
+    <button class="icon-btn">📖 玩法</button>
+    <button class="icon-btn">💬 记录</button>
+    <button class="icon-btn">离桌</button>
+  </div>
+
+  <div class="table"><div class="felt"></div></div>
+
+  <div class="idcard idcard_her">
+    <div class="idc-name">可栗</div>
+    <div class="idc-state">盯漂中</div>
+    <div class="idc-row"><span class="pill">◆ 总分 --</span><span class="pill">钓区 --</span></div>
+  </div>
+  <div class="bubble_her">她盯着浮漂，等你先挑个筹码下注。</div>
+
+  <div class="phasepill">等待下注</div>
+  <div class="water">
+    <span class="fishshadow"></span>
+    <span class="float_bob"></span>
+    <span class="burst"></span>
+  </div>
+  <div class="bigtext">等待咬口…</div>
+  <div class="fishcard"></div>
+
+  <div class="scorebars">
+    <span class="side">你 0</span><div class="track"></div><span class="side">她 0</span>
+  </div>
+
+  <div class="idcard idcard_me">
+    <div class="idc-state">余额</div>
+    <div class="idc-row"><span class="pill">1,240</span><span class="pill">押注 --</span></div>
+  </div>
+  <div class="wish_slot">
+    <span style="color:var(--gold)">🐟</span>
+    <span class="pill" style="color:var(--gold)">心愿鱼 --</span>
+    <span class="pill">×2</span>
+  </div>
+
+  <div class="controls">
+    <div class="zones">
+      <div class="zone_a"><span>静水湾</span><span class="tag">咬快 · 鱼小 · 稳</span></div>
+      <div class="zone_b"><span>芦苇荡</span><span class="tag">中庸 · 偶见大物</span></div>
+      <div class="zone_c"><span>深水潭</span><span class="tag">咬慢 · 大物稀有</span></div>
+    </div>
+    <div class="tension_bar"></div>
+    <div class="hold_pad">收线状态</div>
+    <div class="btn_reel_in">收 线</div>
+    <div class="btn_reel_out">松 线</div>
+    <div class="bet_row">
+      <span class="chip c10">10</span><span class="chip c50">50</span>
+      <span class="chip c100">100</span><span class="chip c500">500</span>
+      <button class="btn gold" style="width:120px;height:48px">确认开局</button>
+    </div>
+  </div>
+
+  <div class="settled_overlay">
+    <span class="idc-name">终局</span><span class="pill" style="color:var(--gold)">+120</span>
+    <span style="flex:1"></span>
+    <button class="btn" style="background:rgba(0,0,0,.38);color:#fff;width:110px;height:40px">再来一局</button>
+    <button class="btn" style="background:rgba(0,0,0,.38);color:#fff;width:80px;height:40px">换注</button>
+  </div>
+
+  <div class="chatline">
+    <div class="input">随时和她说句话…</div>
+    <button class="send">➤</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  window.MOCKUP_SELS = {
+    topbar: ".artboard .topbar",
+    table: ".artboard .table",
+    felt: ".artboard .felt",
+    idcard_her: ".artboard .idcard_her",
+    bubble_her: ".artboard .bubble_her",
+    phasepill: ".artboard .phasepill",
+    water: ".artboard .water",
+    bigtext: ".artboard .bigtext",
+    fishcard: ".artboard .fishcard",
+    scorebars: ".artboard .scorebars",
+    wish_slot: ".artboard .wish_slot",
+    idcard_me: ".artboard .idcard_me",
+    controls: ".artboard .controls",
+    zones: ".artboard .zones",
+    zone_a: ".artboard .zone_a",
+    zone_b: ".artboard .zone_b",
+    zone_c: ".artboard .zone_c",
+    tension_bar: ".artboard .tension_bar",
+    hold_pad: ".artboard .hold_pad",
+    btn_reel_in: ".artboard .btn_reel_in",
+    btn_reel_out: ".artboard .btn_reel_out",
+    bet_row: ".artboard .bet_row",
+    settled_overlay: ".artboard .settled_overlay",
+    chatline: ".artboard .chatline",
+    float_bob: ".artboard .float_bob",
+    fishshadow: ".artboard .fishshadow",
+    burst: ".artboard .burst"
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <!-- CSP（2026-09-09 体检）：脚本只许本地；frame-src 放行 Godot 壳（后端同源挂载）。
+         批G（2026-09-24）：本页瘦身为纯 Godot 壳宿主，HTML 大厅/五区外壳/渲染器
+         已整体删除（git 历史即备份），页面只剩宿主 iframe + 错误层。 -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://127.0.0.1:*; media-src 'self' data: blob: http://127.0.0.1:*; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:* ws://localhost:*; font-src 'self' data:; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'none'">
+    <title>游戏大厅 · 和她玩一把</title>
+    <link rel="stylesheet" href="../styles/tokens.css">
+    <link rel="stylesheet" href="../styles/base.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <!-- 宿主自有样式只剩一段（原 styles/game-window.css 已随 HTML 层删除） -->
+    <style>
+        body { margin: 0; overflow: hidden; }
+        #gw-godot {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: #0d0a1f;   /* 壳暗夜底色，加载瞬间不闪白 */
+        }
+    </style>
+</head>
+<body>
+    <!-- Godot 壳大厅（2026-09-24 批G 起是唯一视图）：常驻 iframe 铺满窗口，
+         壳自带顶栏/头像/聊天条并直连后端 WS；宿主只管查询串契约（token/api/game
+         → 见 window.js）、壳加载探测（白屏兜底错误层）与邀约直达重载。
+         sandbox 属性评估（2026-09-09 体检）：未加——Godot 导出依赖 JS eval/WS/audio
+         worklet，加 sandbox="allow-scripts allow-same-origin" 需实测壳全功能后再收紧，
+         先记录不动。 -->
+    <iframe id="gw-godot" hidden title="游戏大厅"></iframe>
+
+    <!-- 宿主脚本链只剩 window.js（批G 收缩：原 protocol/lib/util/purify 三个主窗
+         共享文件与 games-meta/rules/renderers/shared/vendor 等 game 层脚本宿主
+         均不再消费，已从链移除——文件本体仅主窗仍用的保留，game 层的随层删除）。
+         浏览器预览（无 preload/mock）时 window.js 自行守卫 electronAPI 缺席。 -->
+    <script src="window.js?v=19"></script>
+</body>
+</html>

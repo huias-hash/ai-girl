@@ -1,0 +1,19 @@
+# 构建产物
+app/build/
+.gradle/
+build/
+
+# 前端 / 壳产物由同步任务与构建脚本再生，不入库
+app/src/main/assets/renderer/
+app/src/main/assets/shell.pck
+
+# 本机 SDK 路径
+local.properties
+.kotlin/
+wheels/*.whl
+wheels/_build/
+!wheels/README.md
+
+
+# 手机壳 pck（由 godot-mobile 导出并经 Gradle syncPck 拷入，可再生产）
+app/src/main/assets/shell_mobile.pck

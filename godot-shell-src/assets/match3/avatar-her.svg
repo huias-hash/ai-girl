@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 6 72 72">
+  <!-- 她·参考稿头像（粉发双马尾 chibi，项目自绘 2026-09-07） -->
+  <defs>
+    <radialGradient id="g" cx=".38" cy=".3" r="1">
+      <stop offset="0" stop-color="#FFDCE6"/><stop offset="1" stop-color="#E87EA0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="48" cy="48" r="47" fill="url(#g)"/>
+  <path d="M17 44 C8 34 9 20 18 13 C20 24 25 31 31 35 Z" fill="#E8708C"/>
+  <path d="M79 44 C88 34 87 20 78 13 C76 24 71 31 65 35 Z" fill="#E8708C"/>
+  <circle cx="16.5" cy="15" r="4.5" fill="#D6295B"/>
+  <circle cx="79.5" cy="15" r="4.5" fill="#D6295B"/>
+  <circle cx="48" cy="42" r="30" fill="#F291A9"/>
+  <path d="M20 42 C17 60 23 74 30 81 L37 70 C30 60 30 50 33 42 Z" fill="#E8708C"/>
+  <path d="M76 42 C79 60 73 74 66 81 L59 70 C66 60 66 50 63 42 Z" fill="#E8708C"/>
+  <circle cx="48" cy="52" r="21" fill="#FFE9DE"/>
+  <path d="M27 50 C26 33 35 24 48 24 C61 24 70 33 69 50 L62.5 43.5 L57.5 51 L51.5 42.5 L45.5 51 L39.5 42.5 L33.5 50 Z" fill="#F49BB0"/>
+  <path d="M46 24 C46 18 50 15 55 15 C51 17 50 20 50 24 Z" fill="#F49BB0"/>
+  <path d="M35 56 q4.5 -6 9 0" stroke="#5A2A3A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M52 56 q4.5 -6 9 0" stroke="#5A2A3A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="34.5" cy="61.5" rx="4.6" ry="2.6" fill="#FFB3C2"/>
+  <ellipse cx="61.5" cy="61.5" rx="4.6" ry="2.6" fill="#FFB3C2"/>
+  <path d="M43 63 q2.5 4 5 0 q2.5 4 5 0" stroke="#C2496A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+</svg>

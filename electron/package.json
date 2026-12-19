@@ -1,0 +1,57 @@
+{
+  "name": "ai-desktop-companion",
+  "version": "0.3.0",
+  "description": "AI桌面少女 - 一个住在你电脑里的AI伴侣",
+  "main": "main.js",
+  "scripts": {
+    "dev": "electron .",
+    "build": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  },
+  "build": {
+    "appId": "com.ai-desktop-companion",
+    "productName": "AI桌面少女",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!resources/**",
+      "!dist/**",
+      "!*.md"
+    ],
+    "extraResources": [
+      { "from": "../backend", "to": "backend" },
+      { "from": "resources/python", "to": "python" },
+      { "from": "renderer/game/godot", "to": "electron/renderer/game/godot" }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "AI-Desktop-Companion-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "AI-Desktop-Companion-${version}-portable.${ext}",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI桌面少女",
+      "artifactName": "AI-Desktop-Companion-${version}-setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
